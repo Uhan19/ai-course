@@ -1,3 +1,4 @@
+import { readDesktopReport, settle } from "./desktop-report.js";
 import { decideSource, localReady, probeLocal, setupSteps } from "./model-source.js";
 
 const PREFERENCE_KEY = "primer.harness.source.v1";
@@ -19,7 +20,14 @@ function writePreference(value) {
   }
 }
 
-export function createSourceController({ runtime, getModel }) {
+const RESULT_LABELS = {
+  unavailable: "unavailable",
+  denied: "turned off",
+  "needs-permission": "waiting for your permission",
+  unsupported: "unsupported on this system",
+};
+
+export function createSourceController({ runtime, getModel, now = () => new Date(), timers = globalThis }) {
   const listeners = new Set();
   const state = {
     local: "waiting",
@@ -27,10 +35,24 @@ export function createSourceController({ runtime, getModel }) {
     platform: "darwin",
     preference: readPreference(),
     busy: false,
+    asking: false,
+    lastAsk: null,
+    check: null,
+    report: [],
   };
   let checkedDesktop = false;
 
   const notify = () => listeners.forEach((fn) => fn(api));
+
+  function resultLabel() {
+    if (state.local === "checked") return localReady(state.probe) ? "ready" : "needs setup";
+    return RESULT_LABELS[state.local] ?? state.local;
+  }
+
+  function recordCheck() {
+    const label = resultLabel();
+    state.check = { at: now(), label, repeated: state.check?.label === label };
+  }
 
   async function refresh({ ask = false } = {}) {
     const desktop = runtime.desktop;
@@ -41,16 +63,27 @@ export function createSourceController({ runtime, getModel }) {
     if (!desktop?.childProcess) {
       state.local = runtime.installState === "available" ? "can-install" : "no-desktop";
       state.probe = null;
+      state.report = [];
       return notify();
     }
     state.busy = true;
     notify();
+    let report = null;
     try {
-      let permission = await desktop.permissions.state(FULL_ACCESS).catch(() => "unavailable");
+      const fullAccess = await settle(() => desktop.permissions.state(FULL_ACCESS), { timers });
+      let permission = "value" in fullAccess ? fullAccess.value : "unavailable";
       if (permission === "prompt" && ask) {
-        const answer = await desktop.permissions.request([FULL_ACCESS]).catch(() => ({}));
-        permission = answer[FULL_ACCESS] ?? "unavailable";
+        const answer = await settle(() => desktop.permissions.request([FULL_ACCESS]), { timeoutMs: 0 });
+        state.lastAsk = { at: now(), result: answer };
+        permission = answer.value?.[FULL_ACCESS] ?? "unavailable";
       }
+      report = readDesktopReport(desktop, {
+        fullAccess,
+        installState: runtime.installState,
+        lastAsk: state.lastAsk,
+        userAgent: globalThis.navigator?.userAgent,
+        timers,
+      });
       if (permission !== "granted") {
         state.local = permission === "prompt" ? "needs-permission" : permission === "denied" ? "denied" : "unavailable";
         state.probe = null;
@@ -67,9 +100,24 @@ export function createSourceController({ runtime, getModel }) {
       state.probe = await probeLocal(desktop, getModel());
       state.local = "checked";
     } finally {
+      if (report) state.report = await report;
+      recordCheck();
       state.busy = false;
       notify();
     }
+  }
+
+  function requestAccess() {
+    const desktop = runtime.desktop;
+    if (!desktop?.permissions || state.asking) return Promise.resolve();
+    const answer = settle(() => desktop.permissions.request([FULL_ACCESS]), { timeoutMs: 0 });
+    state.asking = true;
+    notify();
+    return answer.then((result) => {
+      state.lastAsk = { at: now(), result };
+      state.asking = false;
+      return refresh();
+    });
   }
 
   runtime.subscribe(() => {
@@ -91,6 +139,15 @@ export function createSourceController({ runtime, getModel }) {
     },
     get busy() {
       return state.busy;
+    },
+    get asking() {
+      return state.asking;
+    },
+    get check() {
+      return state.check;
+    },
+    get report() {
+      return state.report;
     },
     get preference() {
       return state.preference;
@@ -114,6 +171,7 @@ export function createSourceController({ runtime, getModel }) {
       return getModel();
     },
     refresh,
+    requestAccess,
     modelChanged() {
       if (state.local === "checked" && !localReady(state.probe) && state.probe.model.name !== getModel()) refresh();
       else notify();

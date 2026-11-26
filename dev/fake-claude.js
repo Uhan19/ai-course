@@ -1,7 +1,7 @@
 (() => {
   const mode = window.__FAKE_MODE__ || "fallback";
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const installed = mode === "local" || mode === "local-ask" || mode === "local-nodocker";
+  const installed = ["local", "local-ask", "local-nodocker", "local-unavailable"].includes(mode);
   const noDocker = mode === "local-nodocker";
 
   const allText = (input) => (typeof input === "string" ? input : input.map((t) => t.content).join("\n"));
@@ -70,7 +70,8 @@
     },
   };
 
-  let fullAccess = mode === "local-ask" ? "prompt" : "granted";
+  let fullAccess = { "local-ask": "prompt", "local-unavailable": "unavailable" }[mode] ?? "granted";
+  const permissionMap = () => ({ notifications: "unavailable", shortcuts: "unavailable", overlay: "unavailable", "menu-bar": "unavailable", "full-access": fullAccess });
   const post = async (url, body) => {
     const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const value = await response.json();
@@ -113,14 +114,15 @@
     ? {
         install: { state: async () => "installed", request: async () => "installed" },
         permissions: {
-          state: async (name) => (name === "full-access" ? fullAccess : "unavailable"),
+          state: async (name) => (name === undefined ? permissionMap() : name === "full-access" ? fullAccess : "unavailable"),
           request: async () => {
-            fullAccess = "granted";
-            return { "full-access": fullAccess };
+            if (fullAccess === "prompt") fullAccess = "granted";
+            return permissionMap();
           },
           manage: async () => {},
         },
         app: { dock: { setIcon: async () => ({ written: false }) } },
+        window: { getOptions: async () => ({ options: {}, applied: {} }) },
         fs: {
           exists: (path) => fsCall("exists", path),
           lstat: (path) => fsCall("lstat", path),
@@ -129,7 +131,15 @@
           readFile: (path) => fsCall("readFile", path),
           realpath: (path) => fsCall("realpath", path),
         },
-        os: { platform: async () => "darwin", arch: async () => "arm64", homedir: async () => window.__FAKE_HOME__ },
+        os: {
+          platform: async () => "darwin",
+          arch: async () => "arm64",
+          homedir: async () => window.__FAKE_HOME__,
+          info: async () => {
+            if (fullAccess !== "granted") throw new Error("EPERM: the preview's scripted refusal");
+            return { platform: "darwin", homedir: window.__FAKE_HOME__ };
+          },
+        },
         shell: { trashItem: (path) => fsCall("trashItem", path), openPath: async () => {}, showItemInFolder: async () => {} },
         childProcess: {
           spawn,

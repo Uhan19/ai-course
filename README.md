@@ -21,6 +21,7 @@ Learners can edit the harness files in the **Code** tab; their next chat message
 
 - **Local first.** In the installed desktop app, with the "full-access" permission, the page reaches the learner's own Ollama (`qwen3.5:9b` by default, and `qwen3.5:4b` for lesson 7) through the desktop child process API.
   When something is missing, the page shows the setup steps, such as `brew install ollama` and `ollama pull qwen3.5:9b`.
+  When the desktop app reports the permission as unavailable, the panel offers **Ask for access**, which asks the desktop app straight from the click, and a collapsed report of exactly what the desktop app answered, with the time of the last check.
 - **Claude as fallback.** Without the installed app, without the permission, without a ready local model, or when the learner picks it, calls go to Claude through the learner's own account (the `sample` capability).
   The page translates the harness's Ollama-shaped request for Claude and translates the reply back, and the x-ray says so at each step.
 - **The sandbox.** From lesson 4 the agent's tools run in Docker, in the `python:3.13-alpine` image (about 74 MB), one fresh container per command.
@@ -89,7 +90,7 @@ The preview, the e2e script and `test:docker` use `dev/.preview-home/` as the ho
 Preview modes: no query string behaves like a viewer with no Claude runtime.
 `?fake=local` acts as the installed app with full access, sending its fixed commands to your real Ollama and Docker through the preview server, which accepts only those commands.
 `?fake=local-nodocker` is the same, but as if Docker were not installed.
-`?fake=local-ask` starts with the permission not yet granted, `?fake=fallback` uses scripted Claude replies, `?fake=declined` declines Claude, and `?fake=none` has neither.
+`?fake=local-ask` starts with the permission not yet granted, `?fake=local-unavailable` acts as an installed app where the desktop app reports the permission as unavailable, `?fake=fallback` uses scripted Claude replies, `?fake=declined` declines Claude, and `?fake=none` has neither.
 
 ## Publish and update
 
