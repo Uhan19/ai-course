@@ -30,7 +30,7 @@ describe("choosing the real sandbox or the simulation", () => {
     const sandbox = createSandboxController({ sources });
     sandbox.activate();
     await settled(sandbox);
-    assert.deepEqual(sandbox.modeFor("claude"), { mode: "simulated", reason: "the real sandbox runs only with the local model in the installed app" });
+    assert.deepEqual(sandbox.modeFor("claude"), { mode: "simulated", reason: "the real sandbox runs only with the local model and Docker" });
   });
 
   it("simulates and says why when Docker isn't running", async () => {

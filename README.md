@@ -34,7 +34,6 @@ Node.js is all it needs; `npm install` is only for the tests.
   **Reset files** moves that folder to the Trash, and **Open folder** opens it.
 - The server listens on 127.0.0.1 only, and takes its command, file and progress calls only from its own page, so other sites open in the same browser can't use it.
 - `PORT=8767 npm start` picks another port.
-  `PRIMER_HOME=<folder> npm start` uses that folder in place of your home folder for the workspace and the progress file, to try it without touching your own.
 - The page still loads its fonts, marked and TypeScript from the web, like the published artifact.
 
 ## The harness course and its model
@@ -44,8 +43,7 @@ Learners can edit the harness files in the **Code** tab; their next chat message
 
 - **Local first.** In the installed desktop app, with the "full-access" permission, or in the local web app, the page reaches the learner's own Ollama (`qwen3.5:9b` by default, and `qwen3.5:4b` for lesson 7) through the desktop child process API.
   When something is missing, the page shows the setup steps, such as `brew install ollama` and `ollama pull qwen3.5:9b`.
-  When the desktop app reports the permission as unavailable, the panel offers **Ask for access**, which asks the desktop app straight from the click.
-  While the permission isn't granted, a collapsed report shows exactly what the desktop app answered, and the panel says when it last checked.
+  **Check again** says when it last checked.
 - **Claude as fallback.** In the published artifact, without the installed app, without the permission, without a ready local model, or when the learner picks it, calls go to Claude through the learner's own account (the `sample` capability).
   The page translates the harness's Ollama-shaped request for Claude and translates the reply back, and the x-ray says so at each step.
 - **The sandbox.** From lesson 4 the agent's tools run in Docker, in the `python:3.13-alpine` image (about 74 MB), one fresh container per command.
@@ -54,7 +52,7 @@ Learners can edit the harness files in the **Code** tab; their next chat message
   The page creates the workspace folder with the files in `workspace-seed/` the first time, and **Reset files** moves it to the Trash and puts them back.
   When Docker is missing or stopped, or the image isn't pulled, the page shows the setup steps, such as `brew install --cask docker-desktop`, `open -a Docker` and `docker pull python:3.13-alpine`.
 - **The simulated sandbox.** Without the local model, without the permission, without Docker, or with Claude as the model, the page simulates the sandbox instead: a copy of the workspace files in the page and a small stand-in for the simple commands listed in `SUPPORTED` in `app/courses/harness/js/simulated-sandbox.js`, such as `ls`, `cat` and `grep`.
-  Any other command, Python included, exits with code 127 and a message that it needs the real Docker sandbox in the installed app, and the suggestions that need Python say so while the sandbox is simulated.
+  Any other command, Python included, exits with code 127 and a message that it needs the real Docker sandbox, which runs with the local model and Docker, and the suggestions that need Python say so while the sandbox is simulated.
   Every simulated step is labelled **Simulated sandbox** in the x-ray, and nothing runs on the learner's computer.
 - **Isolation.** Harness code, including learner edits, is compiled in the browser with TypeScript and runs in a Web Worker.
   The worker has no desktop access: no `childProcess`, `fs`, `pty` or `shell`.
@@ -121,7 +119,7 @@ The preview, the e2e script and `test:docker` use `dev/.preview-home/` as the ho
 Preview modes: no query string behaves like a viewer with no Claude runtime.
 `?fake=local` acts as the installed app with full access, sending its fixed commands to your real Ollama and Docker through the preview server, which accepts only those commands.
 `?fake=local-nodocker` is the same, but as if Docker were not installed.
-`?fake=local-ask` starts with the permission not yet granted, `?fake=local-unavailable` acts as an installed app where the desktop app reports the permission as unavailable, `?fake=fallback` uses scripted Claude replies, `?fake=declined` declines Claude, and `?fake=none` has neither.
+`?fake=local-ask` starts with the permission not yet granted, `?fake=fallback` uses scripted Claude replies, `?fake=declined` declines Claude, and `?fake=none` has neither.
 
 ## Publish and update
 

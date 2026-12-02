@@ -1,6 +1,6 @@
 import { errorCopy } from "../../../js/runtime.js";
-import { commandLine, copyButton, h, trusted } from "../../../js/ui.js";
-import { checkLine } from "./desktop-report.js";
+import { commandLine, h, trusted } from "../../../js/ui.js";
+import { checkLine } from "./desktop-check.js";
 import { fromClaudeReply, isPulled, localReady, ollamaEndpoint, ollamaRequest, pullStep, toClaudeRequest } from "./model-source.js";
 import { sourceSignature } from "./bundle.js";
 import { SANDBOX_IMAGE, WORKSPACE_LABEL } from "./sandbox.js";
@@ -11,7 +11,6 @@ const CLAUDE_TIER = "quick";
 const ALL_MODELS = "all";
 const RESET_LABEL_MS = 1500;
 const RAW_NOTE = "This shows the page's request to Claude, not a raw wire request.";
-const PERMISSION_PROBLEMS = new Set(["needs-permission", "denied", "unavailable"]);
 
 function fallbackNote(sources) {
   const why = sources.preference === "claude" && sources.localIsReady ? "You chose Claude as the model" : "No local model is answering";
@@ -59,7 +58,6 @@ export function renderWorkPane({ lesson, ctx, course }) {
   let notedSandbox = "";
   let pending = null;
   let chosenModel = ALL_MODELS;
-  let reportOpen = false;
 
   const canSend = () => !busy && sources.source !== "none";
   const syncControls = () => {
@@ -374,11 +372,11 @@ export function renderWorkPane({ lesson, ctx, course }) {
 
   const drawModelPanel = () => {
     modelPanel.replaceChildren(
-      ...renderModelPanel(sources, ctx.runtime, { reportOpen, onReportToggle: (open) => (reportOpen = open) }),
+      ...renderModelPanel(sources, ctx.runtime),
       ...(lesson.usesSandbox ? renderSandboxPanel({ sandbox, sources, resetFiles, resetting, resetLabel, onError: appendError }) : []),
       ...(comparing() ? [renderModelPicker()] : []),
       ...(lesson.comparesModels && sources.source === "claude"
-        ? [h("p", { class: "model-note" }, "Comparing models needs the local models in the installed app. With Claude as the model, every message goes to Claude.")]
+        ? [h("p", { class: "model-note" }, "Comparing models needs the local models through Ollama. With Claude as the model, every message goes to Claude.")]
         : []),
     );
     modelPanel.dataset.source = sources.source;
@@ -470,27 +468,7 @@ export function renderWorkPane({ lesson, ctx, course }) {
   );
 }
 
-function renderDesktopCheck(sources, { reportOpen, onReportToggle }) {
-  const line = h("p", { class: "model-note", role: "status" }, sources.busy ? "Checking…" : checkLine(sources.check));
-  if (!sources.report.length || !PERMISSION_PROBLEMS.has(sources.local)) return [line];
-  const text = sources.report.map(([label, value]) => `${label}: ${value}`).join("\n");
-  const report = h(
-    "div",
-    { class: "desktop-report-text" },
-    sources.report.map(([label, value]) => h("div", { class: "desktop-report-line" }, `${label}: ${value}`)),
-  );
-  const details = h(
-    "details",
-    { class: "desktop-report", open: reportOpen },
-    h("summary", {}, "What the desktop app reported"),
-    report,
-    copyButton(text, report),
-  );
-  details.addEventListener("toggle", () => onReportToggle(details.open));
-  return [line, details];
-}
-
-function renderModelPanel(sources, runtime, view) {
+function renderModelPanel(sources, runtime) {
   const source = sources.source;
   const probe = sources.probe;
   const parts = [];
@@ -548,10 +526,7 @@ function renderModelPanel(sources, runtime, view) {
     actions.append(button("Change permissions", () => sources.manageDesktopPermissions()));
   } else if (local === "unavailable") {
     parts.push(h("p", { class: "model-note" }, "The app can't run local programs right now. This needs the Claude desktop app signed in to the organization that published this course."));
-    actions.append(
-      button(sources.asking ? "Asking…" : "Ask for access", () => sources.requestAccess(), { primary: true, disabled: sources.asking || sources.busy }),
-      checkAgain(),
-    );
+    actions.append(checkAgain());
   } else if (local === "unsupported") {
     parts.push(h("p", { class: "model-note" }, "The local model setup supports macOS and Linux for now."));
   } else if (local === "checked" && !sources.localIsReady) {
@@ -570,7 +545,7 @@ function renderModelPanel(sources, runtime, view) {
     actions.append(checkAgain());
   }
   if (actions.childElementCount) parts.push(actions);
-  if (sources.check && !sources.localIsReady) parts.push(...renderDesktopCheck(sources, view));
+  if (sources.check && !sources.localIsReady) parts.push(h("p", { class: "model-note", role: "status" }, sources.busy ? "Checking…" : checkLine(sources.check)));
   return parts;
 }
 

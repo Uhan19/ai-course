@@ -1,12 +1,12 @@
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { WORKSPACE_FOLDER } from "../app/courses/harness/js/sandbox.js";
 import { createLocalServer } from "./local.mjs";
 import { createDocStore, progressFile } from "./progress-file.mjs";
 
 const DEFAULT_PORT = 8766;
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
-const home = resolve(process.env.PRIMER_HOME ?? homedir());
+const home = homedir();
 const docs = createDocStore(progressFile(home));
 const server = createLocalServer({ home, docs });
 

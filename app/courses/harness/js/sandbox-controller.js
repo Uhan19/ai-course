@@ -74,7 +74,7 @@ export function createSandboxController({ sources }) {
 
   function modeFor(source) {
     if (source === "local" && canUseDocker() && state.docker === "ready") return { mode: "docker" };
-    if (source !== "local") return { mode: "simulated", reason: "the real sandbox runs only with the local model in the installed app" };
+    if (source !== "local") return { mode: "simulated", reason: "the real sandbox runs only with the local model and Docker" };
     return { mode: "simulated", reason: NOT_READY[state.docker] ?? NOT_READY.error };
   }
 

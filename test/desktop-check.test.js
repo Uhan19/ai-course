@@ -1,10 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { checkLine, clock, settle } from "../app/courses/harness/js/desktop-report.js";
+import { checkLine, clock, settle } from "../app/courses/harness/js/desktop-check.js";
 
 const firesAtOnce = { setTimeout: (fn) => (fn(), 1), clearTimeout() {} };
 
-describe("the desktop report helpers", () => {
+describe("the desktop check helpers", () => {
   it("turns a call that never answers into a timeout message", async () => {
     assert.deepEqual(await settle(() => new Promise(() => {}), { timers: firesAtOnce }), { error: "no answer after 5 s" });
   });

@@ -3,7 +3,7 @@ import { createHostDesktop, readHostConfig } from "/host/http-desktop.js";
 const config = readHostConfig();
 const mode = config.fake || "fallback";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const installed = ["local", "local-ask", "local-nodocker", "local-unavailable"].includes(mode);
+const installed = ["local", "local-ask", "local-nodocker"].includes(mode);
 const noDocker = mode === "local-nodocker";
 
 const allText = (input) => (typeof input === "string" ? input : input.map((t) => t.content).join("\n"));
@@ -72,8 +72,7 @@ const db = {
   },
 };
 
-let fullAccess = { "local-ask": "prompt", "local-unavailable": "unavailable" }[mode] ?? "granted";
-const permissionMap = () => ({ notifications: "unavailable", shortcuts: "unavailable", overlay: "unavailable", "menu-bar": "unavailable", "full-access": fullAccess });
+let fullAccess = mode === "local-ask" ? "prompt" : "granted";
 const host = createHostDesktop(config);
 const noDockerFound = { stdout: "", stderr: "", code: 1, signal: null, truncated: false };
 const desktop = installed
@@ -81,23 +80,15 @@ const desktop = installed
       ...host,
       install: { state: async () => "installed", request: async () => "installed" },
       permissions: {
-        state: async (name) => (name === undefined ? permissionMap() : name === "full-access" ? fullAccess : "unavailable"),
+        state: async (name) => (name === "full-access" ? fullAccess : "unavailable"),
         request: async () => {
-          if (fullAccess === "prompt") fullAccess = "granted";
-          return permissionMap();
+          fullAccess = "granted";
+          return { "full-access": fullAccess };
         },
         manage: async () => {},
       },
       app: { dock: { setIcon: async () => ({ written: false }) } },
-      window: { getOptions: async () => ({ options: {}, applied: {} }) },
-      os: {
-        ...host.os,
-        arch: async () => "arm64",
-        info: async () => {
-          if (fullAccess !== "granted") throw new Error("EPERM: the preview's scripted refusal");
-          return { platform: config.platform, homedir: config.home };
-        },
-      },
+      os: { ...host.os, arch: async () => "arm64" },
       shell: { ...host.shell, showItemInFolder: async () => {} },
       childProcess: {
         ...host.childProcess,

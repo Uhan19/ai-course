@@ -20,15 +20,16 @@ export function trusted(html) {
   return template.content;
 }
 
-export function copyButton(text, target) {
+export function commandLine(command) {
+  const code = h("code", {}, command);
   const copy = h("button", { type: "button", class: "btn btn-quiet btn-small" }, "Copy");
   copy.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(command);
       copy.textContent = "Copied";
     } catch {
       const range = document.createRange();
-      range.selectNodeContents(target);
+      range.selectNodeContents(code);
       const selection = getSelection();
       selection?.removeAllRanges();
       selection?.addRange(range);
@@ -36,12 +37,7 @@ export function copyButton(text, target) {
     }
     setTimeout(() => (copy.textContent = "Copy"), 1500);
   });
-  return copy;
-}
-
-export function commandLine(command) {
-  const code = h("code", {}, command);
-  return h("div", { class: "command" }, code, copyButton(command, code));
+  return h("div", { class: "command" }, code, copy);
 }
 
 const loading = new Map();

@@ -89,106 +89,51 @@ describe("choosing the model source", () => {
   });
 });
 
-function appReporting({ fullAccess, request = async () => ({ "full-access": fullAccess }), info = async () => ({}) }) {
-  const calls = [];
+function appWithAccess(fullAccess) {
   const desktop = {
-    install: { state: async () => "installed" },
     childProcess: { exec: async () => ({ stdout: "", stderr: "", code: 1 }) },
-    permissions: {
-      state: async (name) => (name ? fullAccess() : { "full-access": fullAccess() }),
-      request: (names) => {
-        calls.push(["request", names]);
-        return request(names);
-      },
-    },
-    os: {
-      platform: async () => "darwin",
-      info: () => {
-        calls.push(["os.info"]);
-        return info();
-      },
-    },
-    window: { getOptions: async () => ({ options: {}, applied: {} }) },
+    permissions: { state: async () => fullAccess() },
+    os: { platform: async () => "darwin" },
   };
-  const runtime = { desktopChecked: true, installState: "installed", live: "ready", desktop, subscribe: () => () => {} };
-  return { runtime, calls };
+  return { desktopChecked: true, installState: "installed", live: "ready", desktop, subscribe: () => () => {} };
 }
 
-const report = (sources) => Object.fromEntries(sources.report);
 const ticking = () => {
   let second = 0;
   return () => new Date(2026, 0, 2, 14, 5, second++);
 };
+const firesAtOnce = { setTimeout: (fn) => (fn(), 1), clearTimeout() {} };
 
 describe("the desktop permission check", () => {
-  it("reports what the desktop app answered when full access is unavailable", async () => {
-    const { runtime } = appReporting({ fullAccess: () => "unavailable", info: async () => Promise.reject(new Error("EPERM: refused in this window")) });
-    const sources = createSourceController({ runtime, getModel: () => "qwen3.5:9b", now: ticking() });
-    await flush();
-    await flush();
-
-    assert.equal(sources.local, "unavailable");
-    assert.equal(sources.check.label, "unavailable");
-    assert.equal(sources.check.repeated, false);
-    const lines = report(sources);
-    assert.equal(lines['permissions.state("full-access")'], "unavailable");
-    assert.equal(lines["permissions.state()"], "full-access unavailable");
-    assert.equal(lines["os.info() test call"], "failed: EPERM: refused in this window");
-    assert.equal(lines["window.getOptions()"], "answered");
-    assert.equal(lines['permissions.request(["full-access"])'], "not asked since this window opened");
-    assert.match(lines["Desktop modules"], /^install, permissions, window, childProcess, os; missing Menu/);
-    assert.equal(lines["install.state()"], "installed");
-  });
-
   it("says the state is unchanged when Check again finds it still unavailable", async () => {
-    const { runtime } = appReporting({ fullAccess: () => "unavailable" });
-    const sources = createSourceController({ runtime, getModel: () => "qwen3.5:9b", now: ticking() });
+    const sources = createSourceController({ runtime: appWithAccess(() => "unavailable"), getModel: () => "qwen3.5:9b", now: ticking() });
     await flush();
     const first = sources.check;
+    assert.equal(sources.local, "unavailable");
+    assert.deepEqual(first, { at: new Date(2026, 0, 2, 14, 5, 0), label: "unavailable", repeated: false });
 
     await sources.refresh();
     assert.equal(sources.busy, false);
-    assert.equal(sources.check.repeated, true);
-    assert.ok(sources.check.at > first.at);
+    assert.deepEqual(sources.check, { at: new Date(2026, 0, 2, 14, 5, 1), label: "unavailable", repeated: true });
   });
 
-  it("shows a rejected state read instead of hiding it", async () => {
-    const { runtime } = appReporting({
-      fullAccess: () => {
-        throw new Error("EINVAL: unknown permission");
-      },
+  it("counts a rejected state read as unavailable", async () => {
+    const runtime = appWithAccess(() => {
+      throw new Error("EINVAL: unknown permission");
     });
     const sources = createSourceController({ runtime, getModel: () => "qwen3.5:9b" });
     await flush();
+
+    assert.equal(sources.local, "unavailable");
+    assert.equal(sources.busy, false);
+  });
+
+  it("stops waiting for a state read that never answers", async () => {
+    const sources = createSourceController({ runtime: appWithAccess(() => new Promise(() => {})), getModel: () => "qwen3.5:9b", timers: firesAtOnce });
     await flush();
 
     assert.equal(sources.local, "unavailable");
-    assert.equal(report(sources)['permissions.state("full-access")'], "failed: EINVAL: unknown permission");
-  });
-
-  it("asks the desktop app from the click itself, then checks again", async () => {
-    let state = "unavailable";
-    const { runtime, calls } = appReporting({ fullAccess: () => state, request: async () => ({ "full-access": state }) });
-    const sources = createSourceController({ runtime, getModel: () => "qwen3.5:9b", now: ticking() });
-    await flush();
-
-    const asked = sources.requestAccess();
-    assert.deepEqual(calls.at(-1), ["request", ["full-access"]]);
-    assert.equal(sources.asking, true);
-    await asked;
-
-    assert.equal(sources.asking, false);
-    assert.equal(report(sources)['permissions.request(["full-access"])'], "14:05:01, full-access unavailable");
-  });
-
-  it("never makes the test call while the desktop app would ask for access", async () => {
-    const { runtime, calls } = appReporting({ fullAccess: () => "prompt" });
-    const sources = createSourceController({ runtime, getModel: () => "qwen3.5:9b" });
-    await flush();
-    await flush();
-
-    assert.equal(sources.local, "needs-permission");
-    assert.equal(report(sources)["os.info() test call"], "skipped, because it would ask for access");
-    assert.equal(calls.length, 0);
+    assert.equal(sources.busy, false);
+    assert.equal(sources.check.label, "unavailable");
   });
 });

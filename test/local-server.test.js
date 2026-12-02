@@ -5,6 +5,8 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { dockerArgs } from "../app/courses/harness/js/sandbox.js";
+import { createCommandGate } from "../server/commands.mjs";
 import { createLocalServer } from "../server/local.mjs";
 import { createDocStore, progressFile } from "../server/progress-file.mjs";
 
@@ -167,6 +169,54 @@ describe("the local server", () => {
     for (const path of ["/%2e%2e%2fpackage.json", "/host/%2e%2e%2fhttp.mjs", "/dev/serve.mjs"]) {
       assert.equal((await send(path, { method: "GET", origin: null })).status, 404, path);
     }
+  });
+});
+
+const FAKE_DOCKER = (log) => `#!/bin/sh
+echo "$*" >> "${log}"
+[ "$1" = kill ] && exit 0
+for last; do :; done
+case "$last" in
+  flood) yes | head -c 20000000; exit 7 ;;
+  vanish) kill -9 $$ ;;
+esac
+`;
+
+describe("a sandbox run through the server", () => {
+  let docker;
+  let log;
+  let gate;
+  let savedPath;
+
+  before(async () => {
+    const bin = join(home, "fake-bin");
+    await mkdir(bin);
+    docker = join(bin, "docker");
+    log = join(home, "docker-calls.log");
+    await writeFile(docker, FAKE_DOCKER(log), { mode: 0o755 });
+    savedPath = process.env.PATH;
+    process.env.PATH = `${bin}:${savedPath}`;
+    gate = createCommandGate({ workspace });
+  });
+
+  after(() => {
+    process.env.PATH = savedPath;
+  });
+
+  const calls = async () => (await readFile(log, "utf8")).trim().split("\n");
+
+  it("keeps the start of endless output and lets the command finish on its own", async () => {
+    const result = await gate.spawn({ file: docker, args: dockerArgs("harness-sandbox-0123abcd", workspace, ["flood"]) });
+    assert.equal(result.code, 7);
+    assert.ok(result.stdout.startsWith("y\ny\ny\n"));
+    assert.ok(result.stdout.length < 20_000_000);
+    assert.ok(!(await calls()).some((line) => line.startsWith("kill")));
+  });
+
+  it("stops the container when the docker client ends without an exit code", async () => {
+    const result = await gate.spawn({ file: docker, args: dockerArgs("harness-sandbox-89abcdef", workspace, ["vanish"]) });
+    assert.equal(result.code, null);
+    assert.equal((await calls()).at(-1), "kill harness-sandbox-89abcdef");
   });
 });
 

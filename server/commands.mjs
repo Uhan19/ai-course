@@ -1,4 +1,4 @@
-import { exec, execFile } from "node:child_process";
+import { exec, spawn } from "node:child_process";
 import { CURL_TIMEOUT_S, OLLAMA_CLI_COMMAND, PROBE_TIMEOUT_S, curlCommand } from "../app/courses/harness/js/model-source.js";
 import { DOCKER_IMAGE_ARGS, DOCKER_INFO_ARGS, FIND_DOCKER_COMMAND, isSandboxKillArgs, isSandboxRunArgs } from "../app/courses/harness/js/sandbox.js";
 
@@ -34,11 +34,34 @@ function runShellCommand(command, input, timeout) {
   });
 }
 
+function keepFirstBytes(limit) {
+  const chunks = [];
+  let size = 0;
+  return {
+    add(chunk) {
+      const part = chunk.subarray(0, limit - size);
+      if (part.length === 0) return;
+      chunks.push(part);
+      size += part.length;
+    },
+    text: () => Buffer.concat(chunks).toString("utf8"),
+  };
+}
+
 function runFile(file, args, input) {
   return new Promise((resolve) => {
-    const child = execFile(file, args, { timeout: SPAWN_LIMIT_MS, maxBuffer: MAX_OUTPUT_BYTES }, (error, stdout, stderr) => {
-      resolve({ stdout, stderr, code: exitCode(error, null) });
-    });
+    const child = spawn(file, args);
+    const stdout = keepFirstBytes(MAX_OUTPUT_BYTES);
+    const stderr = keepFirstBytes(MAX_OUTPUT_BYTES);
+    const timer = setTimeout(() => child.kill("SIGKILL"), SPAWN_LIMIT_MS);
+    const finish = (code) => {
+      clearTimeout(timer);
+      resolve({ stdout: stdout.text(), stderr: stderr.text(), code });
+    };
+    child.stdout.on("data", stdout.add);
+    child.stderr.on("data", stderr.add);
+    child.on("error", () => finish(null));
+    child.on("close", finish);
     child.stdin.on("error", () => {});
     child.stdin.end(input);
   });
@@ -63,9 +86,12 @@ export function createCommandGate({ workspace }) {
     async spawn({ file, args, input = "" } = {}) {
       if (!Array.isArray(args) || !args.every((arg) => typeof arg === "string")) return null;
       const docker = await findDocker();
-      const allowed =
-        file === docker && (same(args, DOCKER_INFO_ARGS) || same(args, DOCKER_IMAGE_ARGS) || isSandboxKillArgs(args) || isSandboxRunArgs(args, workspace));
-      return allowed ? runFile(file, args, String(input ?? "")) : null;
+      const sandboxRun = isSandboxRunArgs(args, workspace);
+      const allowed = file === docker && (same(args, DOCKER_INFO_ARGS) || same(args, DOCKER_IMAGE_ARGS) || isSandboxKillArgs(args) || sandboxRun);
+      if (!allowed) return null;
+      const result = await runFile(file, args, String(input ?? ""));
+      if (sandboxRun && result.code === null) await runFile(file, ["kill", args[3]], "");
+      return result;
     },
   };
 }
