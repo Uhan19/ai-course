@@ -27,7 +27,7 @@ Then open http://127.0.0.1:8766/.
 Node.js is all it needs; `npm install` is only for the tests.
 
 - The harness lessons run on your local Ollama model and the real Docker sandbox, through the same fixed commands and sandbox locks as the installed app.
-  When Ollama or Docker isn't ready, the lesson shows the setup steps, and **Check again** says when it last checked.
+  When Ollama or Docker isn't ready, the lesson shows the setup steps.
 - Claude isn't available here, so there is no Claude fallback: without a ready local model the chat is off, and nothing answers in Claude's place.
 - Progress and flashcard scores are saved in `~/Library/Application Support/Primer/progress.json` (on Linux, `~/.local/share/primer/progress.json`), so they survive reloads and restarts.
 - The page reads and writes files only inside `~/harness-course-workspace`, the folder the sandbox mounts, and never through a link out of it.
