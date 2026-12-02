@@ -124,6 +124,15 @@ test("progress store without db works in memory and never saves", () => {
   assert.equal(store.value.lessons.l1.visitedAt, 1);
 });
 
+test("progress store says where progress is kept", () => {
+  const account = createProgressStore({ timers });
+  account.start(fakeDb().db, "u_123");
+  assert.equal(account.location, "account");
+  const computer = createProgressStore({ timers });
+  computer.start({ ...fakeDb().db, location: "computer" }, "local");
+  assert.equal(computer.location, "computer");
+});
+
 test("a visit recorded before the store connects is saved once it loads", async () => {
   const fake = fakeDb();
   const store = createProgressStore({ timers });

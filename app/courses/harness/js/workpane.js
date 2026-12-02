@@ -11,6 +11,7 @@ const CLAUDE_TIER = "quick";
 const ALL_MODELS = "all";
 const RESET_LABEL_MS = 1500;
 const RAW_NOTE = "This shows the page's request to Claude, not a raw wire request.";
+const PERMISSION_PROBLEMS = new Set(["needs-permission", "denied", "unavailable"]);
 
 function fallbackNote(sources) {
   const why = sources.preference === "claude" && sources.localIsReady ? "You chose Claude as the model" : "No local model is answering";
@@ -470,6 +471,8 @@ export function renderWorkPane({ lesson, ctx, course }) {
 }
 
 function renderDesktopCheck(sources, { reportOpen, onReportToggle }) {
+  const line = h("p", { class: "model-note", role: "status" }, sources.busy ? "Checking…" : checkLine(sources.check));
+  if (!sources.report.length || !PERMISSION_PROBLEMS.has(sources.local)) return [line];
   const text = sources.report.map(([label, value]) => `${label}: ${value}`).join("\n");
   const report = h(
     "div",
@@ -484,7 +487,7 @@ function renderDesktopCheck(sources, { reportOpen, onReportToggle }) {
     copyButton(text, report),
   );
   details.addEventListener("toggle", () => onReportToggle(details.open));
-  return [h("p", { class: "model-note", role: "status" }, sources.busy ? "Checking…" : checkLine(sources.check)), details];
+  return [line, details];
 }
 
 function renderModelPanel(sources, runtime, view) {
@@ -567,7 +570,7 @@ function renderModelPanel(sources, runtime, view) {
     actions.append(checkAgain());
   }
   if (actions.childElementCount) parts.push(actions);
-  if (sources.report.length && sources.check && !sources.localIsReady) parts.push(...renderDesktopCheck(sources, view));
+  if (sources.check && !sources.localIsReady) parts.push(...renderDesktopCheck(sources, view));
   return parts;
 }
 

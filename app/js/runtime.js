@@ -147,6 +147,7 @@ export function createProgressStore({ onChange = () => {}, timers = globalThis }
   const store = {
     value: emptyProgress(),
     mode: "connecting",
+    location: "account",
     onChange,
   };
   let ref = null;
@@ -158,6 +159,7 @@ export function createProgressStore({ onChange = () => {}, timers = globalThis }
   const changed = () => store.onChange();
 
   store.start = (db, userId) => {
+    store.location = db?.location === "computer" ? "computer" : "account";
     if (!db || !userId) {
       store.mode = "unsaved";
       changed();
