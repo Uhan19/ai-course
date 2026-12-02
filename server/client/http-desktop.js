@@ -48,7 +48,7 @@ export function createHostDesktop({ home, platform }) {
   const fsCall = (op, path, extra = {}) => callHost("/api/fs", { op, path, ...extra });
   return {
     permissions: {
-      state: async (name) => (name === undefined ? { [FULL_ACCESS]: "granted" } : name === FULL_ACCESS ? "granted" : "unavailable"),
+      state: async (name) => (name === FULL_ACCESS ? "granted" : "unavailable"),
       request: async () => ({ [FULL_ACCESS]: "granted" }),
       manage: async () => {},
     },

@@ -102,7 +102,6 @@ const ticking = () => {
   let second = 0;
   return () => new Date(2026, 0, 2, 14, 5, second++);
 };
-const firesAtOnce = { setTimeout: (fn) => (fn(), 1), clearTimeout() {} };
 
 describe("the desktop permission check", () => {
   it("says the state is unchanged when Check again finds it still unavailable", async () => {
@@ -126,14 +125,5 @@ describe("the desktop permission check", () => {
 
     assert.equal(sources.local, "unavailable");
     assert.equal(sources.busy, false);
-  });
-
-  it("stops waiting for a state read that never answers", async () => {
-    const sources = createSourceController({ runtime: appWithAccess(() => new Promise(() => {})), getModel: () => "qwen3.5:9b", timers: firesAtOnce });
-    await flush();
-
-    assert.equal(sources.local, "unavailable");
-    assert.equal(sources.busy, false);
-    assert.equal(sources.check.label, "unavailable");
   });
 });

@@ -1,4 +1,3 @@
-import { settle } from "./desktop-check.js";
 import { decideSource, localReady, probeLocal, setupSteps } from "./model-source.js";
 
 const PREFERENCE_KEY = "primer.harness.source.v1";
@@ -27,7 +26,7 @@ const RESULT_LABELS = {
   unsupported: "unsupported on this system",
 };
 
-export function createSourceController({ runtime, getModel, now = () => new Date(), timers = globalThis }) {
+export function createSourceController({ runtime, getModel, now = () => new Date() }) {
   const listeners = new Set();
   const state = {
     local: "waiting",
@@ -65,8 +64,7 @@ export function createSourceController({ runtime, getModel, now = () => new Date
     state.busy = true;
     notify();
     try {
-      const fullAccess = await settle(() => desktop.permissions.state(FULL_ACCESS), { timers });
-      let permission = "value" in fullAccess ? fullAccess.value : "unavailable";
+      let permission = await desktop.permissions.state(FULL_ACCESS).catch(() => "unavailable");
       if (permission === "prompt" && ask) {
         const answer = await desktop.permissions.request([FULL_ACCESS]).catch(() => ({}));
         permission = answer[FULL_ACCESS] ?? "unavailable";
