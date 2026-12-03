@@ -9,13 +9,17 @@ import { drawAppIcon } from "./icon.js";
 const APP_NAME = document.title;
 const SAVE_COPY = {
   connecting: "Loading your progress…",
-  saved: "Progress saved to your account",
   saving: "Saving…",
   unsaved: "Progress isn't saved in this view",
   readonly: "Progress can't be saved in this view",
   unreachable: "Saved progress can't be reached yet",
   error: "Progress couldn't be saved",
 };
+const SAVED_COPY = { account: "Progress saved to your account", computer: "Progress saved on this computer" };
+const KEPT_COPY = { account: "Your progress is saved privately to your account.", computer: "Your progress is saved on this computer." };
+const INTRO = "Short, hands-on courses you take at your own pace. Read a little, try it for real, and check yourself with flashcards.";
+
+const saveCopy = (progress) => (progress.mode === "saved" ? SAVED_COPY[progress.location] : SAVE_COPY[progress.mode] ?? "");
 
 class PlainMarked {
   parse(text) {
@@ -166,6 +170,8 @@ function courseSection(course, ctx) {
 }
 
 function homeView(ctx) {
+  const lede = h("p", { class: "lede" });
+  ctx.watch((rt) => (lede.textContent = `${INTRO} ${KEPT_COPY[rt.progress.location]}`));
   return h(
     "div",
     { class: "home" },
@@ -173,11 +179,7 @@ function homeView(ctx) {
       "section",
       { class: "intro" },
       h("h1", { tabindex: "-1" }, APP_NAME),
-      h(
-        "p",
-        { class: "lede" },
-        "Short, hands-on courses you take at your own pace. Read a little, try it for real, and check yourself with flashcards. Your progress is saved privately to your account.",
-      ),
+      lede,
     ),
     COURSES.map((course) => courseSection(course, ctx)),
   );
@@ -232,7 +234,7 @@ function wireTopBar() {
     if (outcome === "installed") install.hidden = true;
   });
   const update = (rt) => {
-    saveState.textContent = SAVE_COPY[rt.progress.mode] ?? "";
+    saveState.textContent = saveCopy(rt.progress);
     saveState.dataset.mode = rt.progress.mode;
     install.hidden = rt.installState !== "available";
     if (!iconSet && rt.desktop?.app?.dock) {

@@ -19,7 +19,14 @@ function writePreference(value) {
   }
 }
 
-export function createSourceController({ runtime, getModel }) {
+const RESULT_LABELS = {
+  unavailable: "unavailable",
+  denied: "turned off",
+  "needs-permission": "waiting for your permission",
+  unsupported: "unsupported on this system",
+};
+
+export function createSourceController({ runtime, getModel, now = () => new Date() }) {
   const listeners = new Set();
   const state = {
     local: "waiting",
@@ -27,10 +34,21 @@ export function createSourceController({ runtime, getModel }) {
     platform: "darwin",
     preference: readPreference(),
     busy: false,
+    check: null,
   };
   let checkedDesktop = false;
 
   const notify = () => listeners.forEach((fn) => fn(api));
+
+  function resultLabel() {
+    if (state.local === "checked") return localReady(state.probe) ? "ready" : "needs setup";
+    return RESULT_LABELS[state.local] ?? state.local;
+  }
+
+  function recordCheck() {
+    const label = resultLabel();
+    state.check = { at: now(), label, repeated: state.check?.label === label };
+  }
 
   async function refresh({ ask = false } = {}) {
     const desktop = runtime.desktop;
@@ -67,6 +85,7 @@ export function createSourceController({ runtime, getModel }) {
       state.probe = await probeLocal(desktop, getModel());
       state.local = "checked";
     } finally {
+      recordCheck();
       state.busy = false;
       notify();
     }
@@ -91,6 +110,9 @@ export function createSourceController({ runtime, getModel }) {
     },
     get busy() {
       return state.busy;
+    },
+    get check() {
+      return state.check;
     },
     get preference() {
       return state.preference;

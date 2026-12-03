@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node server/start.mjs",
     "test": "node --test \"test/**/*.test.js\"",
     "preview": "node dev/serve.mjs",
     "test:docker": "node --test \"test-docker/**/*.test.js\""

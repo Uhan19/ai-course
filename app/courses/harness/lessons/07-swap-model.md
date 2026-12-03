@@ -45,7 +45,7 @@ If one is missing, the page shows the `ollama pull` command for it.
 ## What to compare
 
 Choose **All, one after the other** under **Send to**, above the chat.
-Comparing needs the local models in the installed app; with Claude as the model, every message goes to Claude.
+Comparing needs the local models through Ollama; with Claude as the model, every message goes to Claude.
 Your message goes to `qwen3.5:4b` with its own conversation, then to `qwen3.5:9b` with its own conversation.
 At the end the x-ray adds a table:
 

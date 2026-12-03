@@ -88,3 +88,42 @@ describe("choosing the model source", () => {
     assert.equal(sources.source, "local");
   });
 });
+
+function appWithAccess(fullAccess) {
+  const desktop = {
+    childProcess: { exec: async () => ({ stdout: "", stderr: "", code: 1 }) },
+    permissions: { state: async () => fullAccess() },
+    os: { platform: async () => "darwin" },
+  };
+  return { desktopChecked: true, installState: "installed", live: "ready", desktop, subscribe: () => () => {} };
+}
+
+const ticking = () => {
+  let second = 0;
+  return () => new Date(2026, 0, 2, 14, 5, second++);
+};
+
+describe("the desktop permission check", () => {
+  it("says the state is unchanged when Check again finds it still unavailable", async () => {
+    const sources = createSourceController({ runtime: appWithAccess(() => "unavailable"), getModel: () => "qwen3.5:9b", now: ticking() });
+    await flush();
+    const first = sources.check;
+    assert.equal(sources.local, "unavailable");
+    assert.deepEqual(first, { at: new Date(2026, 0, 2, 14, 5, 0), label: "unavailable", repeated: false });
+
+    await sources.refresh();
+    assert.equal(sources.busy, false);
+    assert.deepEqual(sources.check, { at: new Date(2026, 0, 2, 14, 5, 1), label: "unavailable", repeated: true });
+  });
+
+  it("counts a rejected state read as unavailable", async () => {
+    const runtime = appWithAccess(() => {
+      throw new Error("EINVAL: unknown permission");
+    });
+    const sources = createSourceController({ runtime, getModel: () => "qwen3.5:9b" });
+    await flush();
+
+    assert.equal(sources.local, "unavailable");
+    assert.equal(sources.busy, false);
+  });
+});

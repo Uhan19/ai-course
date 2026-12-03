@@ -1,5 +1,6 @@
 import { errorCopy } from "../../../js/runtime.js";
 import { commandLine, h, trusted } from "../../../js/ui.js";
+import { checkLine } from "./desktop-check.js";
 import { fromClaudeReply, isPulled, localReady, ollamaEndpoint, ollamaRequest, pullStep, toClaudeRequest } from "./model-source.js";
 import { sourceSignature } from "./bundle.js";
 import { SANDBOX_IMAGE, WORKSPACE_LABEL } from "./sandbox.js";
@@ -375,7 +376,7 @@ export function renderWorkPane({ lesson, ctx, course }) {
       ...(lesson.usesSandbox ? renderSandboxPanel({ sandbox, sources, resetFiles, resetting, resetLabel, onError: appendError }) : []),
       ...(comparing() ? [renderModelPicker()] : []),
       ...(lesson.comparesModels && sources.source === "claude"
-        ? [h("p", { class: "model-note" }, "Comparing models needs the local models in the installed app. With Claude as the model, every message goes to Claude.")]
+        ? [h("p", { class: "model-note" }, "Comparing models needs the local models through Ollama. With Claude as the model, every message goes to Claude.")]
         : []),
     );
     modelPanel.dataset.source = sources.source;
@@ -472,7 +473,9 @@ function renderModelPanel(sources, runtime) {
   const probe = sources.probe;
   const parts = [];
   const status = (tone, ...text) => h("p", { class: `model-status model-${tone}` }, h("span", { class: "model-dot", "aria-hidden": "true" }), h("span", {}, ...text));
-  const button = (label, onclick, primary = false) => h("button", { type: "button", class: `btn btn-small ${primary ? "btn-primary" : "btn-quiet"}`, onclick }, label);
+  const button = (label, onclick, { primary = false, disabled = false } = {}) =>
+    h("button", { type: "button", class: `btn btn-small ${primary ? "btn-primary" : "btn-quiet"}`, disabled, onclick }, label);
+  const checkAgain = () => button(sources.busy ? "Checking…" : "Check again", () => sources.refresh(), { disabled: sources.busy });
 
   if (sources.local === "waiting" || sources.local === "probing" || (sources.busy && source === "none")) {
     return [status("checking", "Checking for a model…")];
@@ -480,7 +483,7 @@ function renderModelPanel(sources, runtime) {
   if (source === "local") {
     const actions = h("div", { class: "model-actions" });
     if (sources.claudeAvailable) actions.append(button("Use Claude instead", () => sources.prefer("claude")));
-    actions.append(button("Check again", () => sources.refresh()));
+    actions.append(checkAgain());
     parts.push(h("div", { class: "model-row" }, status("ok", h("strong", {}, sources.model), ` on your computer, through Ollama ${probe.ollama.version}.`), actions));
     return parts;
   }
@@ -501,12 +504,12 @@ function renderModelPanel(sources, runtime) {
   }
   const actions = h("div", { class: "model-actions" });
   if (source === "claude" && sources.preference === "claude" && sources.localIsReady) {
-    actions.append(button("Use my local model", () => sources.prefer("auto"), true));
+    actions.append(button("Use my local model", () => sources.prefer("auto"), { primary: true }));
   }
   const local = sources.local;
   if (local === "can-install") {
     parts.push(h("p", { class: "model-note" }, "To run the course's model on your own computer, install this page as an app from the Claude desktop app."));
-    actions.append(button("Install app", () => runtime.install(), true));
+    actions.append(button("Install app", () => runtime.install(), { primary: true }));
   } else if (local === "no-desktop") {
     parts.push(h("p", { class: "model-note" }, "The local model works in the installed desktop app. Open this page in the Claude desktop app and choose Install as app."));
   } else if (local === "needs-permission") {
@@ -517,13 +520,13 @@ function renderModelPanel(sources, runtime) {
         `To reach Ollama and run the Docker sandbox on your computer, the app needs permission to run local programs. It only runs fixed commands: requests to Ollama's local API, checks that Ollama and Docker are installed and running, and docker run with the sandbox's locks (and docker kill when a command runs too long). It also keeps the agent's files in ${WORKSPACE_LABEL}, and Reset files moves that folder to the Trash.`,
       ),
     );
-    actions.append(button("Allow local model", () => sources.refresh({ ask: true }), true));
+    actions.append(button("Allow local model", () => sources.refresh({ ask: true }), { primary: true, disabled: sources.busy }));
   } else if (local === "denied") {
     parts.push(h("p", { class: "model-note" }, "Running local programs is turned off for this app, so it can't reach Ollama or run the Docker sandbox."));
     actions.append(button("Change permissions", () => sources.manageDesktopPermissions()));
   } else if (local === "unavailable") {
     parts.push(h("p", { class: "model-note" }, "The app can't run local programs right now. This needs the Claude desktop app signed in to the organization that published this course."));
-    actions.append(button("Check again", () => sources.refresh()));
+    actions.append(checkAgain());
   } else if (local === "unsupported") {
     parts.push(h("p", { class: "model-note" }, "The local model setup supports macOS and Linux for now."));
   } else if (local === "checked" && !sources.localIsReady) {
@@ -539,9 +542,10 @@ function renderModelPanel(sources, runtime) {
         ),
       ),
     );
-    actions.append(button("Check again", () => sources.refresh()));
+    actions.append(checkAgain());
   }
   if (actions.childElementCount) parts.push(actions);
+  if (sources.check && !sources.localIsReady) parts.push(h("p", { class: "model-note", role: "status" }, sources.busy ? "Checking…" : checkLine(sources.check)));
   return parts;
 }
 
