@@ -1,3 +1,4 @@
+import { LOCAL_APP_ADDRESS } from "../../../js/local-app.js";
 import { errorCopy } from "../../../js/runtime.js";
 import { commandLine, h, trusted } from "../../../js/ui.js";
 import { checkLine } from "./desktop-check.js";
@@ -511,7 +512,7 @@ function renderModelPanel(sources, runtime) {
     parts.push(h("p", { class: "model-note" }, "To run the course's model on your own computer, install this page as an app from the Claude desktop app."));
     actions.append(button("Install app", () => runtime.install(), { primary: true }));
   } else if (local === "no-desktop") {
-    parts.push(h("p", { class: "model-note" }, "The local model works in the installed desktop app. Open this page in the Claude desktop app and choose Install as app."));
+    parts.push(...localAppSteps(runtime));
   } else if (local === "needs-permission") {
     parts.push(
       h(
@@ -547,6 +548,15 @@ function renderModelPanel(sources, runtime) {
   if (actions.childElementCount) parts.push(actions);
   if (sources.check && !sources.localIsReady) parts.push(h("p", { class: "model-note", role: "status" }, sources.busy ? "Checking…" : checkLine(sources.check)));
   return parts;
+}
+
+function localAppSteps(runtime) {
+  const sameHistory = runtime.account ? " Sign in there with the same Google account, and your progress goes to the same history." : "";
+  return [
+    h("p", { class: "model-note" }, "The chat runs a model on your own computer, with Ollama and, from lesson 4, Docker. That works in Primer's local app. In your copy of Primer, run:"),
+    commandLine("npm start"),
+    h("p", { class: "model-note" }, h("a", { href: `${LOCAL_APP_ADDRESS}${location.hash}` }, "Open this lesson in the local app"), `.${sameHistory}`),
+  ];
 }
 
 function renderSandboxPanel({ sandbox, sources, resetFiles, resetting, resetLabel, onError }) {

@@ -1,3 +1,4 @@
+import { accountProgressDoc, createRoundLog } from "./account-data.js";
 import { emptyProgress, mergeProgress, normalizeProgress, sameProgress } from "./core/progress.js";
 
 export const HIDE_CODES = new Set(["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"]);
@@ -27,8 +28,19 @@ export function errorCopy(error) {
 
 export const COOLDOWN_MS = 60_000;
 export const LOAD_TIMEOUT_MS = 10_000;
+const LOCAL_LOCATIONS = new Set(["computer", "browser"]);
 
-export function createRuntime(claude, { now = () => Date.now(), timers = globalThis } = {}) {
+function localProgress(db, userId) {
+  const location = LOCAL_LOCATIONS.has(db?.location) ? db.location : "account";
+  if (!db || !userId) return { doc: null, location };
+  try {
+    return { doc: db.doc(`data/users/${userId}/progress`), location };
+  } catch {
+    return { doc: null, location };
+  }
+}
+
+export function createRuntime(claude, { account = null, timers = globalThis, progressDoc = accountProgressDoc, roundLog = createRoundLog } = {}) {
   const listeners = new Set();
   const state = {
     live: "checking",
@@ -39,6 +51,9 @@ export function createRuntime(claude, { now = () => Date.now(), timers = globalT
     desktopChecked: false,
   };
   const progress = createProgressStore({ onChange: notify, timers });
+  let local = null;
+  let progressOwner;
+  let rounds = null;
 
   function notify() {
     for (const fn of [...listeners]) fn(api);
@@ -51,11 +66,31 @@ export function createRuntime(claude, { now = () => Date.now(), timers = globalT
     notify();
   }
 
+  // Signed in, progress and rounds go to the account; otherwise progress stays where the host keeps it, and rounds aren't kept.
+  function connectProgress() {
+    if (!local || account?.status === "loading") return;
+    const userId = account?.status === "signed-in" ? account.user.id : null;
+    if (userId === progressOwner) return;
+    progressOwner = userId;
+    rounds?.dispose();
+    rounds = userId ? roundLog({ client: account.client, userId }) : null;
+    if (userId) progress.start(progressDoc(account.client, userId), "account");
+    else progress.start(local.doc, local.location);
+  }
+
   async function boot() {
+    if (account) {
+      account.subscribe(() => {
+        connectProgress();
+        notify();
+      });
+      account.start();
+    }
     if (typeof claude?.use !== "function") {
       state.desktopChecked = true;
       setLive("off", "no-runtime");
-      progress.start(null, null);
+      local = localProgress(null, null);
+      connectProgress();
       return;
     }
     const use = (name) => Promise.resolve(claude.use(name)).catch(() => null);
@@ -65,7 +100,8 @@ export function createRuntime(claude, { now = () => Date.now(), timers = globalT
     });
     Promise.all([use("db"), use("user")]).then(async ([db, user]) => {
       const userId = user ? await user.id().catch(() => null) : null;
-      progress.start(db, userId);
+      local = localProgress(db, userId);
+      connectProgress();
     });
     use("desktop").then(async (desktop) => {
       state.desktop = desktop;
@@ -126,10 +162,19 @@ export function createRuntime(claude, { now = () => Date.now(), timers = globalT
     get desktopChecked() {
       return state.desktopChecked;
     },
+    get account() {
+      return account;
+    },
+    get rounds() {
+      return rounds;
+    },
     progress,
     boot,
     askClaude,
     install,
+    recordRound(round) {
+      rounds?.record(round).catch(() => {});
+    },
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -150,51 +195,59 @@ export function createProgressStore({ onChange = () => {}, timers = globalThis }
     location: "account",
     onChange,
   };
-  let ref = null;
-  let loaded = false;
+  let connection = null;
   let dirty = false;
-  let writing = false;
-  let loadTimer = null;
 
   const changed = () => store.onChange();
 
-  store.start = (db, userId) => {
-    store.location = db?.location === "computer" ? "computer" : "account";
-    if (!db || !userId) {
+  function close() {
+    if (!connection) return;
+    connection.closed = true;
+    timers.clearTimeout(connection.loadTimer);
+    connection.unsubscribe?.();
+  }
+
+  // Each start reads from a new place; after the first, the progress shown before belongs to the old place and is dropped.
+  store.start = (doc, location = "account") => {
+    if (connection) {
+      store.value = emptyProgress();
+      dirty = false;
+    }
+    close();
+    const current = (connection = { doc, loaded: false, writing: false, closed: false, loadTimer: null, unsubscribe: null });
+    store.location = location;
+    if (!doc) {
       store.mode = "unsaved";
       changed();
       return;
     }
-    try {
-      ref = db.doc(`data/users/${userId}/progress`);
-    } catch {
-      store.mode = "unsaved";
-      changed();
-      return;
-    }
-    loadTimer = timers.setTimeout(() => {
-      if (!loaded) {
+    store.mode = "connecting";
+    changed();
+    current.loadTimer = timers.setTimeout(() => {
+      if (!current.loaded && !current.closed) {
         store.mode = "unreachable";
         changed();
       }
     }, LOAD_TIMEOUT_MS);
-    ref.onSnapshot(
+    current.unsubscribe = doc.onSnapshot(
       (snap) => {
+        if (current.closed) return;
         const remote = normalizeProgress(snap.exists ? snap.data() : null);
         if (snap.metadata?.fromCache && !snap.exists) return;
-        const firstLoad = !loaded;
+        const firstLoad = !current.loaded;
         if (!snap.metadata?.fromCache) {
-          loaded = true;
-          timers.clearTimeout(loadTimer);
+          current.loaded = true;
+          timers.clearTimeout(current.loadTimer);
         }
         store.value = dirty || firstLoad ? mergeProgress(remote, store.value) : remote;
         if (store.mode === "connecting" || store.mode === "unreachable") store.mode = "saved";
         changed();
-        if (dirty && loaded && !sameProgress(store.value, remote)) flush();
+        if (dirty && current.loaded && !sameProgress(store.value, remote)) flush(current);
         else if (sameProgress(store.value, remote)) dirty = false;
       },
       (error) => {
-        timers.clearTimeout(loadTimer);
+        if (current.closed) return;
+        timers.clearTimeout(current.loadTimer);
         store.mode = error?.code === "revoked" ? "unsaved" : "error";
         changed();
       },
@@ -208,22 +261,23 @@ export function createProgressStore({ onChange = () => {}, timers = globalThis }
     changed();
     if (store.mode === "unsaved" || store.mode === "readonly") return;
     dirty = true;
-    if (loaded) flush();
+    if (connection?.loaded) flush(connection);
   };
 
-  async function flush() {
-    if (writing || !ref) return;
-    writing = true;
+  async function flush(current) {
+    if (current.writing || current.closed) return;
+    current.writing = true;
     store.mode = "saving";
     changed();
     let retried = false;
-    while (dirty) {
+    while (dirty && !current.closed) {
       dirty = false;
       const snapshot = store.value;
       try {
-        await ref.set(snapshot);
-        store.mode = "saved";
+        await current.doc.set(snapshot);
+        if (!current.closed) store.mode = "saved";
       } catch (error) {
+        if (current.closed) break;
         if (error?.code === "unavailable" && !retried) {
           retried = true;
           dirty = true;
@@ -234,8 +288,8 @@ export function createProgressStore({ onChange = () => {}, timers = globalThis }
         break;
       }
     }
-    writing = false;
-    changed();
+    current.writing = false;
+    if (!current.closed) changed();
   }
 
   return store;

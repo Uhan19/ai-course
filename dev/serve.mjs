@@ -1,6 +1,7 @@
 import { rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { createPrimerServer, hostScripts } from "../server/http.mjs";
+import { createPrimerServer } from "../server/http.mjs";
+import { hostScripts } from "../server/page.mjs";
 import { PREVIEW_HOME } from "./node-desktop.mjs";
 
 const PORT = Number(process.env.PORT ?? 8765);

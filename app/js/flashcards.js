@@ -43,15 +43,23 @@ export function lessonFlashcards({ course, lesson, ctx, markdown }) {
   const saved = ctx.runtime.progress.value.lessons[key]?.quiz?.answers;
   const answers = cards.map((_, i) => (typeof saved?.[i] === "boolean" ? saved[i] : null));
   const summary = h("p", { class: "cards-summary", role: "status" });
+  const again = h("button", { type: "button", class: "btn btn-quiet btn-small", hidden: true }, "Start a new round");
   const marks = [];
+  const unflips = [];
+  let roundOpen = !scoreCards(answers, cards.length).complete;
 
   const save = () => {
     const scored = scoreCards(answers, cards.length);
     summary.textContent = scored.complete
       ? cardsVerdict(scored)
-      : `${scored.answered} of ${cards.length} cards marked. Mark them all to finish this lesson.`;
-    if (scored.answered > 0) {
-      ctx.runtime.progress.update((p) => recordQuiz(p, key, { score: scored.score, total: scored.total, answers: scored.answers }, Date.now(), scored.complete));
+      : `${scored.answered} of ${cards.length} cards marked. Mark them all to finish this ${ctx.runtime.progress.value.lessons[key]?.completedAt ? "round" : "lesson"}.`;
+    again.hidden = !scored.complete;
+    if (scored.answered === 0) return;
+    const now = Date.now();
+    ctx.runtime.progress.update((p) => recordQuiz(p, key, { score: scored.score, total: scored.total, answers: scored.answers }, now, scored.complete));
+    if (scored.complete && roundOpen) {
+      roundOpen = false;
+      ctx.runtime.recordRound({ courseId: course.id, lessonId: lesson.id, score: scored.score, total: scored.total, finishedAt: now });
     }
   };
 
@@ -61,6 +69,10 @@ export function lessonFlashcards({ course, lesson, ctx, markdown }) {
     cards.map((card, index) => {
       let flipped = false;
       const flip = flipCard(markdown, card, card.keyConcept ? "★ Key concept" : "Question", () => (flipped = !flipped));
+      unflips.push(() => {
+        flipped = false;
+        flip.setFlipped(false);
+      });
       const knew = h("button", { type: "button", class: "mark-btn", "aria-pressed": "false" }, "I knew it");
       const notYet = h("button", { type: "button", class: "mark-btn", "aria-pressed": "false" }, "Not yet");
       const sync = () => {
@@ -83,9 +95,21 @@ export function lessonFlashcards({ course, lesson, ctx, markdown }) {
   let touched = false;
   const showInitial = () => {
     const initial = scoreCards(answers, cards.length);
+    roundOpen = !initial.complete;
+    again.hidden = !initial.complete;
     summary.textContent = initial.complete ? cardsVerdict(initial) : "Answer each card in your head, flip it to check, then mark how you did.";
   };
   showInitial();
+  again.addEventListener("click", () => {
+    touched = true;
+    roundOpen = true;
+    answers.fill(null);
+    marks.forEach((sync) => sync());
+    unflips.forEach((unflip) => unflip());
+    again.hidden = true;
+    summary.textContent = "A new round: answer each card in your head, flip it to check, then mark how you did.";
+    grid.querySelector(".flashcard")?.focus();
+  });
   ctx.watch((rt) => {
     if (touched) return;
     const stored = rt.progress.value.lessons[key]?.quiz?.answers;
@@ -107,7 +131,7 @@ export function lessonFlashcards({ course, lesson, ctx, markdown }) {
       ".",
     ),
     grid,
-    summary,
+    h("div", { class: "cards-footer" }, summary, again),
   );
 }
 

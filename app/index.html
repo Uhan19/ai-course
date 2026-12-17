@@ -1,6 +1,4 @@
 <title>Primer</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
@@ -208,6 +206,12 @@ button { font: inherit; }
 .top-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .save-state { font-size: var(--step--1); color: var(--muted); }
 .save-state[data-mode="error"], .save-state[data-mode="readonly"] { color: var(--warn); }
+.account { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.account-link { font-size: var(--step--1); font-weight: 600; }
+.account-name { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--step--1); color: var(--muted); }
+.google-mark { width: 16px; height: 16px; flex: none; }
+.account-note { display: flex; align-items: center; gap: 12px; max-width: 1640px; margin: 14px auto 0; padding: 8px 8px 8px 14px; border: 1px solid var(--warn); border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: 0.9rem; }
+.account-note span { flex: 1; }
 
 main { padding-block: 28px 56px; }
 .shell { max-width: 1640px; margin: 0 auto; }
@@ -453,7 +457,29 @@ footer p { margin: 0; max-width: 72ch; }
 .mark-btn:hover { border-color: var(--accent); color: var(--ink); }
 .mark-btn[aria-pressed="true"]:first-child { background: var(--good-soft); border-color: var(--good); color: var(--good); font-weight: 600; }
 .mark-btn[aria-pressed="true"]:last-child { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); font-weight: 600; }
-.cards-summary { margin: 14px 0 0; font-size: 0.9rem; color: var(--muted); }
+.cards-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; }
+.cards-summary { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+/* History */
+.history-page { max-width: 980px; margin: 0 auto; }
+.history-page h1 { margin: 0 0 8px; font-size: var(--step-4); }
+.history-page h1:focus { outline: none; }
+.history-body > .btn { margin-top: 18px; }
+.history-section { margin-top: 36px; }
+.history-section h2 { margin: 0 0 12px; font-size: var(--step-2); }
+.history-course + .history-course { margin-top: 24px; }
+.history-course h3 { margin: 0; font-size: var(--step-1); }
+.history-count { margin: 2px 0 10px; color: var(--muted); font-size: 0.9rem; }
+.history-empty { margin: 0; color: var(--muted); }
+.history-note { margin: 18px 0 0; padding: 8px 14px; border: 1px solid var(--warn); border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: 0.9rem; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.history-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.history-table th, .history-table td { padding: 10px 16px; text-align: left; vertical-align: top; }
+.history-table th { color: var(--muted); font-size: var(--step--1); font-weight: 600; background: var(--bg); }
+.history-table tbody tr { border-top: 1px solid var(--line); }
+.history-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.history-table .nowrap { white-space: nowrap; }
+.history-course-name { display: block; color: var(--muted); font-size: var(--step--1); }
 .review-page { max-width: 720px; margin: 0 auto; }
 .review-page h1 { margin: 0 0 8px; font-size: var(--step-4); }
 .review-page h1:focus { outline: none; }
@@ -466,6 +492,8 @@ footer p { margin: 0; max-width: 72ch; }
 
 @media (max-width: 600px) {
   .save-state { display: none; }
+  .account-name { display: none; }
+  .history-table th, .history-table td { padding: 8px 12px; }
   .lesson-link { grid-template-columns: 2rem minmax(0, 1fr); padding: 12px 16px; }
   .lesson-link .chip { grid-column: 2; justify-self: start; }
   .course-head, .course-foot { padding-left: 16px; padding-right: 16px; }
@@ -484,15 +512,17 @@ footer p { margin: 0; max-width: 72ch; }
     <a class="brand" href="#"><span class="brand-mark" id="brand-mark" aria-hidden="true"></span><span id="brand-name"></span></a>
     <div class="top-right">
       <span class="save-state" id="save-state" role="status"></span>
+      <div class="account" id="account" hidden></div>
       <button class="btn btn-small" id="install" type="button" hidden>Install app</button>
     </div>
   </div>
 </header>
 <div class="shell">
+  <div class="account-note" id="account-note" role="alert" hidden><span></span><button class="btn btn-small btn-quiet" type="button">Dismiss</button></div>
   <main id="view"><p class="loading">Loading…</p></main>
 </div>
 <footer>
-  <p>Courses run in your browser or in the installed app. Your progress is private to you.</p>
+  <p>Courses run in your browser, on the website or in the local app on your own computer. Your progress and history are private to you.</p>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/18.2.1/lib/marked.umd.min.js" integrity="sha512-41zSBY8xBj6uolIeQvWpwZ7aVSbm2bI60qQI7eRrVeFtGC46kZr6fX/Ln0XT1D/J1NYtP6o7GHFaKiiLWnhtrQ==" crossorigin="anonymous"></script>
 <script type="module" src="js/app.js"></script>

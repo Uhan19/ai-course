@@ -118,7 +118,7 @@ const timers = { setTimeout: () => 0, clearTimeout: () => {} };
 
 test("progress store without db works in memory and never saves", () => {
   const store = createProgressStore({ timers });
-  store.start(null, null);
+  store.start(null);
   store.update((p) => markVisited(p, "l1", 1));
   assert.equal(store.mode, "unsaved");
   assert.equal(store.value.lessons.l1.visitedAt, 1);
@@ -126,10 +126,10 @@ test("progress store without db works in memory and never saves", () => {
 
 test("progress store says where progress is kept", () => {
   const account = createProgressStore({ timers });
-  account.start(fakeDb().db, "u_123");
+  account.start(fakeDb().ref, "account");
   assert.equal(account.location, "account");
   const computer = createProgressStore({ timers });
-  computer.start({ ...fakeDb().db, location: "computer" }, "local");
+  computer.start(fakeDb().ref, "computer");
   assert.equal(computer.location, "computer");
 });
 
@@ -137,18 +137,17 @@ test("a visit recorded before the store connects is saved once it loads", async 
   const fake = fakeDb();
   const store = createProgressStore({ timers });
   store.update((p) => markVisited(p, "l2", 5));
-  store.start(fake.db, "u_123");
+  store.start(fake.ref);
   fake.emit({ version: 1, lessons: { l1: { visitedAt: 1 } } });
   await flush();
   assert.equal(fake.writes.length, 1);
   assert.deepEqual(Object.keys(fake.writes[0].lessons).sort(), ["l1", "l2"]);
 });
 
-test("progress store loads, merges early changes and writes to the private path", async () => {
+test("progress store loads, merges early changes and writes", async () => {
   const fake = fakeDb();
   const store = createProgressStore({ timers });
-  store.start(fake.db, "u_123");
-  assert.equal(fake.ref.path, "data/users/u_123/progress");
+  store.start(fake.ref);
   store.update((p) => markVisited(p, "l2", 5));
   assert.equal(fake.writes.length, 0);
   fake.emit({ version: 1, lessons: { l1: { visitedAt: 1 } } });
@@ -171,7 +170,7 @@ test("progress store goes read-only when the write is refused", async () => {
     throw { code: "invalid_argument", message: "no" };
   };
   const store = createProgressStore({ timers });
-  store.start(fake.db, "u_1");
+  store.start(fake.ref);
   fake.emit(null);
   store.update((p) => markVisited(p, "l1", 1));
   await flush();

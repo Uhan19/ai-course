@@ -4,12 +4,12 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WORKSPACE_FOLDER } from "../app/courses/harness/js/sandbox.js";
 import { createCommandGate } from "./commands.mjs";
+import { APP_ROOT, renderPage } from "./page.mjs";
 import { createWorkspaceFiles } from "./workspace-files.mjs";
 
-export const APP_ROOT = fileURLToPath(new URL("../app/", import.meta.url));
 export const CLIENT_ROOT = fileURLToPath(new URL("./client/", import.meta.url));
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
-const TYPES = {
+export const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -19,19 +19,12 @@ const TYPES = {
   ".py": "text/plain; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
 };
-const SKELETON_HEAD =
-  '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>';
-const BASE_HEADERS = {
+export const BASE_HEADERS = {
   "cache-control": "no-store",
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "content-security-policy": "frame-ancestors 'none'",
 };
-
-export function hostScripts(config, src) {
-  const json = JSON.stringify(config).replace(/</g, "\\u003c");
-  return `<script type="application/json" id="primer-host">${json}</script><script type="module" src="${src}"></script>`;
-}
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -121,8 +114,7 @@ export function createPrimerServer({ home, inject = () => "", routes = {}, mount
         return sendJson(res, 200, { value: (await handler(body)) ?? null });
       }
       if (url.pathname === "/" || url.pathname === "/index.html") {
-        const body = await readFile(join(APP_ROOT, "index.html"), "utf8");
-        return send(res, 200, TYPES[".html"], SKELETON_HEAD + inject(url, { home: homeFolder }) + body + "</body></html>");
+        return send(res, 200, TYPES[".html"], await renderPage(inject(url, { home: homeFolder })));
       }
       const full = servedPath(allMounts, url.pathname);
       if (!full) throw new HttpError(404, "not found");

@@ -72,7 +72,8 @@ describe("the local server", () => {
   it("serves the page with the local runtime and no scripted Claude", async () => {
     const page = await send("/", { method: "GET", origin: null });
     assert.equal(page.status, 200);
-    assert.match(page.text, /<script type="application\/json" id="primer-host">\{"home":"[^"]+","platform":"[a-z0-9]+"\}<\/script>/);
+    assert.match(page.text, /<script type="application\/json" id="primer-host">\{"home":"[^"]+","platform":"[a-z0-9]+","supabase":null\}<\/script>/);
+    assert.match(page.text, /^<!doctype html><html lang="en"><head>/);
     assert.ok(page.text.includes(`"home":${JSON.stringify(home)}`));
     assert.ok(page.text.includes('<script type="module" src="/host/local-claude.js"></script>'));
     assert.ok(!page.text.includes("fake-claude"));
