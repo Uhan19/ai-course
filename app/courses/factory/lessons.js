@@ -103,7 +103,7 @@ export const LESSONS = [
       },
       {
         front: "Why split a workstation into a setup phase and an agent phase?",
-        back: "Setup needs the internet and sometimes secrets to install dependencies. The agent phase usually doesn't, so it runs with the network off and the secrets removed.",
+        back: "Setup needs the internet and sometimes secrets to install dependencies. The agent phase usually doesn't, so it runs with the network off and the secrets kept out of its reach.",
         keyConcept: true,
       },
       {
