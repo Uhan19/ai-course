@@ -26,7 +26,9 @@ Each task gets its own workspace, made fresh and thrown away after, so agents ca
 
 On one computer, the usual tool is a git **worktree**: a second checkout of the repository in another folder, on its own branch.
 In the cloud, each task gets its own container or virtual machine.
-OpenAI's documentation for Codex cloud tasks lists the steps ([OpenAI docs](https://learn.chatgpt.com/docs/environments/cloud-environment)):
+OpenAI's guide to Codex Cloud (Legacy) environments lists the steps ([OpenAI docs](https://learn.chatgpt.com/docs/environments/cloud-environment)).
+OpenAI still uses this older setup for Code Review and the GitHub and Linear integrations, and plans to deprecate it ([OpenAI docs](https://learn.chatgpt.com/docs/environments/cloud-environments)).
+Its steps show the idea plainly:
 
 ```flow
 Task -[new container]-> Checkout -[setup script]-> Sandbox
@@ -49,9 +51,10 @@ So the workstation runs in two phases with different rights:
 | --- | --- | --- |
 | Who runs | Your script, written in advance | The agent, deciding as it goes |
 | Internet | On, to install packages | Off by default, or limited to an allowlist |
-| Secrets | Available, if setup needs them | Removed |
+| Secrets | Available, if setup needs them | Removed, or used only through a proxy outside the sandbox |
 
-Codex documents exactly this: secrets are available only to setup scripts and are removed before the agent phase starts ([OpenAI docs](https://learn.chatgpt.com/docs/environments/cloud-environment)).
+Codex Cloud's legacy environments do exactly this: secrets are available only to setup scripts and are removed before the agent phase starts ([OpenAI docs](https://learn.chatgpt.com/docs/environments/cloud-environment)).
+OpenAI's current cloud environments use a proxy instead: programs get a placeholder for a network secret, and the proxy puts in the real value only for the secret's allowed domains, so the credential never sits in a local process or file ([OpenAI docs](https://learn.chatgpt.com/docs/environments/cloud-environments)).
 In Claude Code's cloud sessions, git credentials stay outside the sandbox, and a proxy outside it signs in to GitHub for the session ([Claude Code docs](https://code.claude.com/docs/en/claude-code-on-the-web#security-and-isolation)).
 Anthropic gives the reason: if credentials never enter the sandbox, they can't be stolen from it, whether the cause is a user, a model finding a "creative" path, or an attacker ([Anthropic](https://www.anthropic.com/research/how-we-contain-claude)).
 
