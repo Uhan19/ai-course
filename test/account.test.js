@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createAccount, pageAddress, readAccountConfig } from "../app/js/account.js";
-import { createRoundLog } from "../app/js/account-data.js";
+import { accountProgressDoc, createRoundLog } from "../app/js/account-data.js";
 import { markVisited } from "../app/js/core/progress.js";
 import { createProgressStore, createRuntime } from "../app/js/runtime.js";
 
@@ -151,6 +151,49 @@ test("a restarted progress store ignores the old place's late answers and writes
   assert.deepEqual(Object.keys(store.value.lessons), ["harness-3"]);
   assert.equal(store.mode, "saved");
   assert.equal(next.writes.length, 0);
+});
+
+function progressServer(row) {
+  const server = { row, offline: false };
+  const unreachable = { data: null, error: { message: "TypeError: Failed to fetch", code: "" } };
+  server.from = () => ({
+    select: () => ({ eq: () => ({ maybeSingle: async () => (server.offline ? unreachable : { data: structuredClone(server.row), error: null }) }) }),
+    update: (values) => ({
+      eq: () => ({
+        eq: (_column, revision) => ({
+          select: async () => {
+            if (server.offline) return unreachable;
+            if (server.row.revision !== revision) return { data: [], error: null };
+            server.row = structuredClone(values);
+            return { data: [{ revision: values.revision }], error: null };
+          },
+        }),
+      }),
+    }),
+  });
+  return server;
+}
+
+test("a progress load that fails is tried again when the browser is back online, and changes made meanwhile are saved", async () => {
+  const server = progressServer({ data: { version: 1, lessons: { "harness-1": { visitedAt: 1 } } }, revision: 3 });
+  const page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  const browser = new EventTarget();
+  const store = createProgressStore({ timers: now });
+  server.offline = true;
+  store.start(accountProgressDoc(server, "user-a", { doc: page, events: browser }), "account");
+  await flush();
+  assert.equal(store.mode, "error");
+
+  store.update((p) => markVisited(p, "harness-2", 2));
+  await flush();
+  assert.equal(server.row.revision, 3);
+
+  server.offline = false;
+  browser.dispatchEvent(new Event("online"));
+  await flush();
+  assert.equal(store.mode, "saved");
+  assert.equal(server.row.revision, 4);
+  assert.deepEqual(Object.keys(server.row.data.lessons).sort(), ["harness-1", "harness-2"]);
 });
 
 function fakeClient({ session = null, initError = null } = {}) {

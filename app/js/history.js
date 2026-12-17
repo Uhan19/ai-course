@@ -26,6 +26,7 @@ function finishedSection(courses, { completions, rounds }) {
     "section",
     { class: "history-section", "aria-labelledby": "history-finished" },
     h("h2", { id: "history-finished" }, "Lessons finished"),
+    groups.length > 0 && h("p", { class: "history-count" }, "A lesson's score is its first flashcard round's score. Each later round appears under Flashcard rounds."),
     groups.length === 0
       ? h("p", { class: "history-empty" }, "No lessons finished yet. You finish a lesson when you have marked all of its flashcards.")
       : groups.map((group) =>

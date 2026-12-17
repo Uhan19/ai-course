@@ -17,13 +17,14 @@ The name lives in one place: the `<title>` at the top of `app/index.html`.
 | Build an agent harness | `app/courses/harness/` | 0 to 8, ported from `Uhan19/harness-course`: lessons 0 to 3 at `4ab3ac6`, lessons 4 to 8 at `34e23d5`. |
 
 Each lesson has its text, a live **Try it** pane where it applies, and flashcards.
-Marking each flashcard "I knew it" or "Not yet" finishes a round, and the first round finishes the lesson; its result counts as the lesson's score.
+Marking each flashcard "I knew it" or "Not yet" finishes a round, and the first round finishes the lesson.
+A lesson's completion score is its first round's score, and each later round appears in the flashcard rounds list in **History**.
 **Start a new round** clears the marks for another round.
 Progress shows on the home page.
 
 ## Sign-in and history
 
-Signed in with Google, a learner's progress, lesson completions and flashcard rounds are saved to Supabase, and **History** in the top bar lists them: each finished lesson with the date and time and its score, and every flashcard round, newest first.
+Signed in with Google, a learner's progress, lesson completions and flashcard rounds are saved to Supabase, and **History** in the top bar lists them: each finished lesson with the date and time and its first round's score, and every flashcard round, newest first.
 The website and the local app sign in to the same Supabase project, so the same Google account sees the same history in both.
 
 - The database is `supabase/migrations/`: a `progress` row per learner, a `flashcard_rounds` row per round, and the `lesson_completions` view, which takes each lesson's first round.

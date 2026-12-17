@@ -89,10 +89,12 @@ test("while cooling down, Claude isn't called and the limit's own message is kep
 function fakeDb() {
   const writes = [];
   let listener = null;
+  let failed = null;
   const ref = {
     path: null,
-    onSnapshot(next) {
+    onSnapshot(next, error) {
       listener = next;
+      failed = error;
       return () => {};
     },
     async set(data) {
@@ -103,6 +105,9 @@ function fakeDb() {
     writes,
     emit(data, fromCache = false) {
       listener({ exists: data !== null, data: () => data, metadata: { fromCache, hasPendingWrites: false } });
+    },
+    fail(error) {
+      failed(error);
     },
     db: {
       doc(path) {
@@ -177,6 +182,37 @@ test("progress store goes read-only when the write is refused", async () => {
   assert.equal(store.mode, "readonly");
   store.update((p) => markVisited(p, "l2", 1));
   assert.equal(store.value.lessons.l2.visitedAt, 1);
+});
+
+test("a successful load after a failed one shows progress as saved", () => {
+  const fake = fakeDb();
+  const store = createProgressStore({ timers });
+  store.start(fake.ref);
+  fake.fail({ code: "unavailable", message: "TypeError: Failed to fetch" });
+  assert.equal(store.mode, "error");
+  fake.emit({ version: 1, lessons: { l1: { visitedAt: 1 } } });
+  assert.equal(store.mode, "saved");
+  assert.equal(fake.writes.length, 0);
+});
+
+test("a change whose save failed is saved after the next load", async () => {
+  const fake = fakeDb();
+  const save = fake.ref.set;
+  const store = createProgressStore({ timers });
+  store.start(fake.ref);
+  fake.emit({ version: 1, lessons: {} });
+  fake.ref.set = async () => {
+    throw { code: "PGRST301", message: "JWT expired" };
+  };
+  store.update((p) => markVisited(p, "l1", 1));
+  await flush();
+  assert.equal(store.mode, "error");
+
+  fake.ref.set = save;
+  fake.emit({ version: 1, lessons: {} });
+  await flush();
+  assert.equal(store.mode, "saved");
+  assert.deepEqual(Object.keys(fake.writes.at(-1).lessons), ["l1"]);
 });
 
 test("errorCopy distinguishes usage limits from rate limits", () => {

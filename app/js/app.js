@@ -282,8 +282,9 @@ function wireAccount() {
   runtime.subscribe(() => {
     if (account.status === "loading") return;
     const signedInAs = account.status === "signed-in" ? account.user.id : null;
-    if (owner !== undefined && signedInAs !== owner) render();
+    const switched = owner !== undefined && signedInAs !== owner;
     owner = signedInAs;
+    if (switched) render();
   });
 }
 

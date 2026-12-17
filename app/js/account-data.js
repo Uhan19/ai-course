@@ -14,7 +14,7 @@ function failure(error) {
 }
 
 // The signed-in learner's progress, one row per learner. Each save names the revision it read, so two devices merge instead of overwriting.
-export function accountProgressDoc(client, userId, { doc = globalThis.document } = {}) {
+export function accountProgressDoc(client, userId, { doc = globalThis.document, events = globalThis } = {}) {
   const watchers = new Set();
   let revision = null;
   let saves = 0;
@@ -78,10 +78,13 @@ export function accountProgressDoc(client, userId, { doc = globalThis.document }
       watchers.add(watcher);
       deliver(watcher);
       const onVisible = () => doc.visibilityState === "visible" && deliver(watcher);
+      const onOnline = () => deliver(watcher);
       doc?.addEventListener("visibilitychange", onVisible);
+      events?.addEventListener?.("online", onOnline);
       return () => {
         watchers.delete(watcher);
         doc?.removeEventListener("visibilitychange", onVisible);
+        events?.removeEventListener?.("online", onOnline);
       };
     },
   };

@@ -240,7 +240,7 @@ export function createProgressStore({ onChange = () => {}, timers = globalThis }
           timers.clearTimeout(current.loadTimer);
         }
         store.value = dirty || firstLoad ? mergeProgress(remote, store.value) : remote;
-        if (store.mode === "connecting" || store.mode === "unreachable") store.mode = "saved";
+        if (store.mode === "connecting" || store.mode === "unreachable" || store.mode === "error") store.mode = "saved";
         changed();
         if (dirty && current.loaded && !sameProgress(store.value, remote)) flush(current);
         else if (sameProgress(store.value, remote)) dirty = false;
@@ -285,6 +285,7 @@ export function createProgressStore({ onChange = () => {}, timers = globalThis }
           continue;
         }
         store.mode = error?.code === "invalid_argument" ? "readonly" : "error";
+        if (store.mode === "error") dirty = true;
         break;
       }
     }
