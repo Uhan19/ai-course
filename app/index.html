@@ -478,7 +478,7 @@ footer p { margin: 0; max-width: 72ch; }
 .history-table th { color: var(--muted); font-size: var(--step--1); font-weight: 600; background: var(--bg); }
 .history-table tbody tr { border-top: 1px solid var(--line); }
 .history-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.history-table .nowrap { white-space: nowrap; }
+.history-table .when { white-space: nowrap; }
 .history-course-name { display: block; color: var(--muted); font-size: var(--step--1); }
 .review-page { max-width: 720px; margin: 0 auto; }
 .review-page h1 { margin: 0 0 8px; font-size: var(--step-4); }
@@ -494,6 +494,8 @@ footer p { margin: 0; max-width: 72ch; }
   .save-state { display: none; }
   .account-name { display: none; }
   .history-table th, .history-table td { padding: 8px 12px; }
+  .history-table .when { white-space: normal; min-width: 6.5rem; }
+  .history-table .lesson-cell { min-width: 9rem; }
   .lesson-link { grid-template-columns: 2rem minmax(0, 1fr); padding: 12px 16px; }
   .lesson-link .chip { grid-column: 2; justify-self: start; }
   .course-head, .course-foot { padding-left: 16px; padding-right: 16px; }

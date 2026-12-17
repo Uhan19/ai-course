@@ -40,8 +40,8 @@ function finishedSection(courses, { completions, rounds }) {
                 h(
                   "tr",
                   {},
-                  h("td", {}, lessonCell(lesson)),
-                  h("td", { class: "nowrap" }, when(lesson.completedAt)),
+                  h("td", { class: "lesson-cell" }, lessonCell(lesson)),
+                  h("td", { class: "when" }, when(lesson.completedAt)),
                   h("td", { class: "num" }, `${lesson.score}/${lesson.total} cards`),
                   h("td", { class: "num" }, String(lesson.rounds)),
                 ),
@@ -68,8 +68,8 @@ function roundsSection(courses, { rounds }) {
               return h(
                 "tr",
                 {},
-                h("td", { class: "nowrap" }, when(round.finished_at)),
-                h("td", {}, h("span", { class: "history-course-name" }, ref.courseTitle), lessonCell(ref)),
+                h("td", { class: "when" }, when(round.finished_at)),
+                h("td", { class: "lesson-cell" }, h("span", { class: "history-course-name" }, ref.courseTitle), lessonCell(ref)),
                 h("td", { class: "num" }, `${round.score}/${round.total} cards`),
               );
             }),

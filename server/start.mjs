@@ -23,7 +23,7 @@ const docs = createDocStore(progressFile(home));
 const server = createLocalServer({ home, docs, supabase });
 
 server.on("error", (error) => {
-  console.error(error.code === "EADDRINUSE" ? `Port ${port} is already in use. Stop what is using it, or start with another port: PORT=8767 npm start` : error.message);
+  console.error(error.code === "EADDRINUSE" ? `Port ${port} is already in use. Stop what is using it, or start with another port: PORT=${port + 1} npm start` : error.message);
   process.exit(1);
 });
 
