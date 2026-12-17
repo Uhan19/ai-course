@@ -15,6 +15,7 @@ The name lives in one place: the `<title>` at the top of `app/index.html`.
 | Course | Folder | Lessons |
 |---|---|---|
 | Build an agent harness | `app/courses/harness/` | 0 to 8, ported from `Uhan19/harness-course`: lessons 0 to 3 at `4ab3ac6`, lessons 4 to 8 at `34e23d5`. |
+| Build a software factory | `app/courses/factory/` | 0 to 9, the basics, from OpenAI's and Anthropic's own posts and docs, read on 17 December 2026. Its **Try it** steps use the harness course's agent. |
 
 Each lesson has its text, a live **Try it** pane where it applies, and flashcards.
 Marking each flashcard "I knew it" or "Not yet" finishes a round, and the first round finishes the lesson.
@@ -101,12 +102,14 @@ app/                      The page, the same on the website and in the local app
   js/account-data.js      The signed-in learner's progress row and flashcard rounds
   js/history.js           The History page
   js/flashcards.js        Lesson flashcards with saved scores and rounds, and the review deck
+  js/reading-lesson.js    A plain reading view for lessons without a Try it pane
   js/core/*.js            Pure logic: progress, flashcard decks, history, markdown flow diagrams
   courses/index.js        The course registry
   courses/harness/        Course 1: lesson text, harness files, and its own UI and adapters
     workspace-seed/       The sandbox workspace's starting files, including the AGENTS.md project notes
     js/sandbox.js         The locked docker command, Docker checks and the workspace folder
     js/simulated-sandbox.js  The in-page stand-in used when Docker can't be
+  courses/factory/        Course 2: lesson text and flashcards, shown with the reading view
 site/build.mjs            npm run build: the website in dist/, which Vercel serves (see vercel.json)
 site/host.js              The website's side: progress in the browser's storage
 supabase/                 The database schema and the local Supabase stack's settings
@@ -219,4 +222,4 @@ Below, `<project-ref>` is the Supabase project's id and `<site>` is the website'
 Open `https://<site>`, choose **Sign in with Google**, finish a lesson's flashcards, and open **History**.
 For the local app, put the same two values in `.env` (step 1), run `npm start`, and sign in with the same Google account: the history is the same.
 
-Every example in the courses is invented; nothing comes from a real company or person.
+Every example in the courses is invented or quoted from a public source the lesson links to; nothing comes from private data about a company or person.
