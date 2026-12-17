@@ -1,12 +1,13 @@
-import { createPrimerServer, hostScripts } from "./http.mjs";
+import { createPrimerServer } from "./http.mjs";
+import { hostScripts } from "./page.mjs";
 
-// The course as a local web app: the real Ollama and Docker sandbox through the server, progress in a file, and no Claude.
-export function createLocalServer({ home, docs, trash, reveal }) {
+// The course as a local web app: the real Ollama and Docker sandbox through the server, progress in a file, sign-in when it is set up, and no Claude.
+export function createLocalServer({ home, docs, supabase = null, trash, reveal }) {
   return createPrimerServer({
     home,
     trash,
     reveal,
-    inject: (url, { home: homeFolder }) => hostScripts({ home: homeFolder, platform: process.platform }, "/host/local-claude.js"),
+    inject: (url, { home: homeFolder }) => hostScripts({ home: homeFolder, platform: process.platform, supabase }, "/host/local-claude.js"),
     routes: {
       "/api/db": async ({ op, path, data }) => {
         if (op === "get") return docs.get(path);

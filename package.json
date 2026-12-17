@@ -4,12 +4,17 @@
   "type": "module",
   "scripts": {
     "start": "node server/start.mjs",
+    "build": "node site/build.mjs",
     "test": "node --test \"test/**/*.test.js\"",
+    "test:docker": "node --test \"test-docker/**/*.test.js\"",
+    "test:supabase": "node --test \"test-supabase/**/*.test.js\"",
     "preview": "node dev/serve.mjs",
-    "test:docker": "node --test \"test-docker/**/*.test.js\""
+    "preview:site": "node site/build.mjs && node dev/serve-site.mjs"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "2.120.1",
     "marked": "18.2.1",
+    "supabase": "3.7.0",
     "typescript": "5.9.3"
   }
 }

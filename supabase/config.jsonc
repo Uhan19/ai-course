@@ -1,0 +1,52 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // The local stack for developing and testing sign-in and history. The hosted project is set up in its dashboard; see the README.
+  "project_id": "primer",
+
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "seed": { "enabled": false }
+  },
+
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+
+  // Catches the sign-in emails of local test users at http://127.0.0.1:54324.
+  "local_smtp": { "enabled": true, "port": 54324 },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:8766",
+    // The local app, and the built website served by npm run preview:site.
+    "additional_redirect_urls": ["http://127.0.0.1:8766/**", "http://localhost:8766/**", "http://127.0.0.1:4173/**"],
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    // Email sign-in exists only for local test users; the app signs in with Google.
+    "email": { "enabled": true, "enable_confirmations": false, "max_frequency": "1s" },
+    "rate_limit": { "email_sent": 100 },
+    "external": {
+      "google": {
+        "enabled": true,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
+        "skip_nonce_check": true
+      }
+    }
+  }
+}

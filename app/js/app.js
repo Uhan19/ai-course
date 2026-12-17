@@ -1,7 +1,10 @@
 import { createRuntime } from "./runtime.js";
 import { COURSES } from "../courses/index.js";
-import { h } from "./ui.js";
+import { createAccount, readAccountConfig } from "./account.js";
+import { historyPage } from "./history.js";
+import { h, trusted } from "./ui.js";
 import { lessonFlashcards, progressKey, reviewPage } from "./flashcards.js";
+import { scoreCards } from "./core/cards.js";
 import { createLessonMarkdown, createReplyMarkdown, escapeHtml } from "./core/markdown.js";
 import { lessonStatus, markVisited, nextLessonId, progressSummary } from "./core/progress.js";
 import { drawAppIcon } from "./icon.js";
@@ -15,9 +18,12 @@ const SAVE_COPY = {
   unreachable: "Saved progress can't be reached yet",
   error: "Progress couldn't be saved",
 };
-const SAVED_COPY = { account: "Progress saved to your account", computer: "Progress saved on this computer" };
-const KEPT_COPY = { account: "Your progress is saved privately to your account.", computer: "Your progress is saved on this computer." };
+const SAVED_COPY = { account: "Progress saved to your account", computer: "Progress saved on this computer", browser: "Progress saved in this browser" };
+const KEPT_COPY = { account: "Your progress is saved privately to your account.", computer: "Your progress is saved on this computer.", browser: "Your progress is saved in this browser." };
 const INTRO = "Short, hands-on courses you take at your own pace. Read a little, try it for real, and check yourself with flashcards.";
+const SIGN_IN_INVITE = "Sign in with Google to keep a history of the lessons you finish and your flashcard rounds.";
+const GOOGLE_MARK =
+  '<svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 
 const saveCopy = (progress) => (progress.mode === "saved" ? SAVED_COPY[progress.location] : SAVE_COPY[progress.mode] ?? "");
 
@@ -33,7 +39,8 @@ class PlainMarked {
 const Marked = globalThis.marked?.Marked ?? PlainMarked;
 const markdown = createLessonMarkdown(Marked);
 const replyMarkdown = createReplyMarkdown(Marked);
-const runtime = createRuntime(window.claude);
+const accountConfig = readAccountConfig();
+const runtime = createRuntime(window.claude, { account: accountConfig ? createAccount(accountConfig) : null });
 const view = document.getElementById("view");
 let current = null;
 let iconSet = false;
@@ -65,8 +72,18 @@ function makeCtx(course) {
   };
 }
 
+function signInButton(account) {
+  const button = h("button", { type: "button", class: "btn btn-small google-btn" }, trusted(GOOGLE_MARK), "Sign in with Google");
+  button.addEventListener("click", () => {
+    button.disabled = true;
+    account.signIn().finally(() => (button.disabled = false));
+  });
+  return button;
+}
+
 function route() {
   const hash = decodeURIComponent(location.hash.slice(1));
+  if (hash === "history") return { page: "history" };
   for (const course of COURSES) {
     if (hash === `${course.id}-cards`) return { course, page: "cards" };
     if (hash.startsWith(`${course.id}-`)) {
@@ -87,6 +104,8 @@ function render() {
     runtime.progress.update((p) => markVisited(p, progressKey(target.course, target.lesson)));
   } else if (target.page === "cards") {
     view.replaceChildren(reviewPage({ course: target.course, ctx: current, markdown }));
+  } else if (target.page === "history") {
+    view.replaceChildren(historyPage({ ctx: current, courses: COURSES, signInButton }));
   } else {
     view.replaceChildren(homeView(current));
   }
@@ -97,7 +116,8 @@ function render() {
 function statusChip(progress, key) {
   const status = lessonStatus(progress, key);
   const quiz = progress.lessons[key]?.quiz;
-  const text = status === "done" ? (quiz ? `Done · ${quiz.score}/${quiz.total} cards` : "Done") : status === "started" ? "Started" : "Not started";
+  const scored = quiz && scoreCards(quiz.answers, quiz.total).complete;
+  const text = status === "done" ? (scored ? `Done · ${quiz.score}/${quiz.total} cards` : "Done") : status === "started" ? "Started" : "Not started";
   return h("span", { class: `chip chip-${status}` }, text);
 }
 
@@ -171,7 +191,10 @@ function courseSection(course, ctx) {
 
 function homeView(ctx) {
   const lede = h("p", { class: "lede" });
-  ctx.watch((rt) => (lede.textContent = `${INTRO} ${KEPT_COPY[rt.progress.location]}`));
+  ctx.watch((rt) => {
+    const invite = rt.account?.status === "signed-out" ? ` ${SIGN_IN_INVITE}` : "";
+    lede.textContent = `${INTRO} ${KEPT_COPY[rt.progress.location]}${invite}`;
+  });
   return h(
     "div",
     { class: "home" },
@@ -222,6 +245,49 @@ function lessonView(course, lesson, ctx) {
   );
 }
 
+function accountControls(account) {
+  if (account.status === "signed-out") return [signInButton(account)];
+  if (account.status !== "signed-in") return [];
+  const signOut = h("button", { type: "button", class: "btn btn-small btn-quiet" }, "Sign out");
+  signOut.addEventListener("click", () => {
+    signOut.disabled = true;
+    account.signOut();
+  });
+  return [
+    h("a", { href: "#history", class: "account-link" }, "History"),
+    h("span", { class: "account-name", title: account.user.email }, account.user.name || account.user.email),
+    signOut,
+  ];
+}
+
+function wireAccount() {
+  const account = runtime.account;
+  if (!account) return;
+  const controls = document.getElementById("account");
+  const note = document.getElementById("account-note");
+  const noteText = note.querySelector("span");
+  note.querySelector("button").addEventListener("click", () => account.dismissError());
+  let shown = "";
+  let owner;
+  account.subscribe(() => {
+    const state = `${account.status}:${account.user?.id ?? ""}:${account.user?.name ?? ""}`;
+    if (state !== shown) {
+      shown = state;
+      controls.replaceChildren(...accountControls(account));
+      controls.hidden = controls.childElementCount === 0;
+    }
+    noteText.textContent = account.error;
+    note.hidden = !account.error;
+  });
+  runtime.subscribe(() => {
+    if (account.status === "loading") return;
+    const signedInAs = account.status === "signed-in" ? account.user.id : null;
+    const switched = owner !== undefined && signedInAs !== owner;
+    owner = signedInAs;
+    if (switched) render();
+  });
+}
+
 function wireTopBar() {
   document.getElementById("brand-name").textContent = APP_NAME;
   document.getElementById("brand-mark").textContent = APP_NAME.charAt(0).toUpperCase();
@@ -248,5 +314,6 @@ function wireTopBar() {
 
 window.addEventListener("hashchange", render);
 wireTopBar();
+wireAccount();
 render();
 runtime.boot();
