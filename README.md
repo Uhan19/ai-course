@@ -10,6 +10,7 @@ The name lives in one place: the `<title>` at the top of `app/index.html`.
 | Course | Folder | Lessons |
 |---|---|---|
 | Build an agent harness | `app/courses/harness/` | 0 to 8, ported from `Uhan19/harness-course`: lessons 0 to 3 at `4ab3ac6`, lessons 4 to 8 at `34e23d5`. |
+| Build a software factory | `app/courses/factory/` | 0 to 9, the basics, from OpenAI's and Anthropic's own posts and docs, read on 17 December 2026. Its **Try it** steps use the harness course's agent. |
 
 Each lesson has its text, a live **Try it** pane where it applies, and flashcards.
 Marking each flashcard "I knew it" or "Not yet" finishes the lesson, and the result counts as the lesson's score.
@@ -72,12 +73,14 @@ app/                      Everything that is published
   js/app.js               Routing, home page, lesson frame
   js/runtime.js           Capability wiring: Claude calls, desktop, install, progress store
   js/flashcards.js        Lesson flashcards with saved scores, and the review deck
+  js/reading-lesson.js    A plain reading view for lessons without a Try it pane
   js/core/*.js            Pure logic: progress, flashcard decks, markdown flow diagrams
   courses/index.js        The course registry
   courses/harness/        Course 1: lesson text, harness files, and its own UI and adapters
     workspace-seed/       The sandbox workspace's starting files, including the AGENTS.md project notes
     js/sandbox.js         The locked docker command, Docker checks and the workspace folder
     js/simulated-sandbox.js  The in-page stand-in used when Docker can't be
+  courses/factory/        Course 2: lesson text and flashcards, shown with the reading view
 server/start.mjs          npm start: the local web app
 server/http.mjs           The server both the local web app and the preview use: the page, the same-origin check, the calls
 server/commands.mjs       The fixed commands it runs: Ollama requests, Docker checks and the locked docker run
@@ -149,4 +152,4 @@ To update: edit files under `app/`, run `npm test`, check the preview, then repu
 Leave capabilities out when they don't change; the stored ones are kept.
 Remove a deleted file from the artifact by publishing its path as `null`.
 
-Every example in the courses is invented; nothing comes from a real company or person.
+Every example in the courses is invented or quoted from a public source the lesson links to; nothing comes from private data about a company or person.
