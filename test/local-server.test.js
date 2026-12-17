@@ -80,6 +80,15 @@ describe("the local server", () => {
     assert.equal(page.headers["x-frame-options"], "DENY");
   });
 
+  it("serves the privacy and terms pages the homepage links to", async () => {
+    for (const [path, heading] of [["/privacy", "Privacy policy"], ["/terms", "Terms of service"]]) {
+      const page = await send(path, { method: "GET", origin: null });
+      assert.equal(page.status, 200);
+      assert.match(page.headers["content-type"], /^text\/html/);
+      assert.ok(page.text.includes(`<h1>${heading}</h1>`));
+    }
+  });
+
   it("answers only at its own address", async () => {
     const page = await send("/", { method: "GET", origin: null, host: "attacker.example:80" });
     assert.equal(page.status, 403);

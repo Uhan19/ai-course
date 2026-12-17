@@ -217,6 +217,8 @@ main { padding-block: 28px 56px; }
 .shell { max-width: 1640px; margin: 0 auto; }
 footer { max-width: 1640px; margin: 0 auto; border-top: 1px solid var(--line); padding-block: 18px 36px; font-size: var(--step--1); color: var(--muted); }
 footer p { margin: 0; max-width: 72ch; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; }
+.footer-links a { font-weight: 600; }
 
 /* Home */
 .home { max-width: 980px; margin: 0 auto; display: grid; gap: 36px; }
@@ -480,6 +482,10 @@ footer p { margin: 0; max-width: 72ch; }
 .history-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .history-table .when { white-space: nowrap; }
 .history-course-name { display: block; color: var(--muted); font-size: var(--step--1); }
+.policy-page { max-width: 720px; margin: 0 auto; }
+.policy-page h1 { margin-top: 0; font-size: var(--step-4); letter-spacing: -0.03em; }
+.policy-page .updated { color: var(--muted); }
+.policy-page mark { padding: 0 1px; border-radius: 3px; background: var(--warn-soft); color: var(--warn); }
 .review-page { max-width: 720px; margin: 0 auto; }
 .review-page h1 { margin: 0 0 8px; font-size: var(--step-4); }
 .review-page h1:focus { outline: none; }
@@ -525,6 +531,7 @@ footer p { margin: 0; max-width: 72ch; }
 </div>
 <footer>
   <p>Courses run in your browser, on the website or in the local app on your own computer. Your progress and history are private to you.</p>
+  <nav class="footer-links" aria-label="Policies"><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a></nav>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/18.2.1/lib/marked.umd.min.js" integrity="sha512-41zSBY8xBj6uolIeQvWpwZ7aVSbm2bI60qQI7eRrVeFtGC46kZr6fX/Ln0XT1D/J1NYtP6o7GHFaKiiLWnhtrQ==" crossorigin="anonymous"></script>
 <script type="module" src="js/app.js"></script>

@@ -4,6 +4,7 @@
   "installCommand": "",
   "buildCommand": "node site/build.mjs",
   "outputDirectory": "dist",
+  "cleanUrls": true,
   "headers": [
     {
       "source": "/(.*)",
