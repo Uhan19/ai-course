@@ -116,7 +116,7 @@ site/policies/            The privacy policy and terms text, served at /privacy 
 supabase/                 The database schema and the local Supabase stack's settings
 server/start.mjs          npm start: the local web app
 server/config.mjs         Reads the public sign-in settings from .env or the environment
-server/page.mjs           The page both the local app and the website serve
+server/page.mjs           The page and the policy pages both the local app and the website serve
 server/http.mjs           The server both the local web app and the preview use: the page, the same-origin check, the calls
 server/commands.mjs       The fixed commands it runs: Ollama requests, Docker checks and the locked docker run
 server/workspace-files.mjs  File access, kept inside ~/harness-course-workspace
