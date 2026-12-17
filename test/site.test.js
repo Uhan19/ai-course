@@ -57,3 +57,21 @@ test("without sign-in settings the website still builds, with sign-in off", asyn
 test("the website build refuses a secret key", async () => {
   await assert.rejects(buildSite({ out, env: { SUPABASE_URL: "https://abcd.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_secret_abc" } }), /secret key/);
 });
+
+test("the website build has public privacy and terms pages that the homepage links to", async () => {
+  await buildSite({ out, env: {} });
+  const home = await readFile(join(out, "index.html"), "utf8");
+  const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.equal(vercel.cleanUrls, true, "Vercel serves privacy.html at /privacy only with cleanUrls");
+  for (const [path, heading] of [["/privacy", "Privacy policy"], ["/terms", "Terms of service"]]) {
+    assert.ok(home.includes(`<a href="${path}">${heading}</a>`), `the homepage links to ${path}`);
+    const page = await readFile(join(out, `${path.slice(1)}.html`), "utf8");
+    assert.match(page, /^<!doctype html><html lang="en"><head>/);
+    assert.ok(page.includes(`<title>${heading} - Primer</title>`));
+    assert.ok(page.includes(`<h1>${heading}</h1>`));
+    assert.ok(page.includes('<a class="brand" href="/">'));
+    assert.ok(page.includes('<a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a>'), `${path} keeps the footer links`);
+    assert.ok(!page.includes("<script"), `${path} works without scripts or sign-in`);
+    assert.ok(!page.includes("{{"), `${path} has no unfilled template names`);
+  }
+});

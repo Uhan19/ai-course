@@ -4,7 +4,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WORKSPACE_FOLDER } from "../app/courses/harness/js/sandbox.js";
 import { createCommandGate } from "./commands.mjs";
-import { APP_ROOT, renderPage } from "./page.mjs";
+import { APP_ROOT, renderPage, renderPolicyPage } from "./page.mjs";
 import { createWorkspaceFiles } from "./workspace-files.mjs";
 
 export const CLIENT_ROOT = fileURLToPath(new URL("./client/", import.meta.url));
@@ -116,6 +116,8 @@ export function createPrimerServer({ home, inject = () => "", routes = {}, mount
       if (url.pathname === "/" || url.pathname === "/index.html") {
         return send(res, 200, TYPES[".html"], await renderPage(inject(url, { home: homeFolder })));
       }
+      const policy = await renderPolicyPage(url.pathname);
+      if (policy) return send(res, 200, TYPES[".html"], policy);
       const full = servedPath(allMounts, url.pathname);
       if (!full) throw new HttpError(404, "not found");
       const data = await readFile(full).catch(() => Promise.reject(new HttpError(404, "not found")));

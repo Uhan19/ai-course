@@ -112,10 +112,11 @@ app/                      The page, the same on the website and in the local app
   courses/factory/        Course 2: lesson text and flashcards, shown with the reading view
 site/build.mjs            npm run build: the website in dist/, which Vercel serves (see vercel.json)
 site/host.js              The website's side: progress in the browser's storage
+site/policies/            The privacy policy and terms text, served at /privacy and /terms
 supabase/                 The database schema and the local Supabase stack's settings
 server/start.mjs          npm start: the local web app
 server/config.mjs         Reads the public sign-in settings from .env or the environment
-server/page.mjs           The page both the local app and the website serve
+server/page.mjs           The page and the policy pages both the local app and the website serve
 server/http.mjs           The server both the local web app and the preview use: the page, the same-origin check, the calls
 server/commands.mjs       The fixed commands it runs: Ollama requests, Docker checks and the locked docker run
 server/workspace-files.mjs  File access, kept inside ~/harness-course-workspace
@@ -201,7 +202,8 @@ Below, `<project-ref>` is the Supabase project's id and `<site>` is the website'
 1. At https://console.cloud.google.com, pick or create a project, open **Google Auth Platform**, and fill in **Branding** (the app name, such as Primer, and a support email).
 2. Under **Audience**, choose **External**.
    While the app's status is **Testing**, only the test users listed there can sign in; add each learner, or choose **Publish app** to let any Google account in.
-   Primer only asks for the basic profile and email, which need no Google review.
+   Primer only asks for the basic profile and email, which need no scope verification.
+   Publishing still needs **Branding** to link the homepage, `https://<site>/privacy` and `https://<site>/terms`, and Google's brand verification wants them on a domain you have verified in Search Console by DNS.
 3. Under **Clients**, create a client of type **Web application**.
    Under **Authorized redirect URIs**, add Supabase's callback, `https://<project-ref>.supabase.co/auth/v1/callback`; Supabase shows the same address as the Google provider's **Callback URL**.
    Google sends every learner back to Supabase, and Supabase sends them on to the website or the local app, which is why those addresses go into Supabase in the next step and not here.
