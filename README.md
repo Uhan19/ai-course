@@ -14,6 +14,7 @@ The name lives in one place: the `<title>` at the top of `app/index.html`.
 
 | Course | Folder | Lessons |
 |---|---|---|
+| Algorithms and data structures | `app/courses/algorithms/` | 0 to 1 so far: Big-O and two pointers. Interview preparation in TypeScript, with step-throughs and practice problems that run in the browser. `docs/algorithms-lesson-template.md` says how to add a lesson. |
 | Build an agent harness | `app/courses/harness/` | 0 to 8, ported from `Uhan19/harness-course`: lessons 0 to 3 at `4ab3ac6`, lessons 4 to 8 at `34e23d5`. |
 | Build a software factory | `app/courses/factory/` | 0 to 9, the basics, from OpenAI's and Anthropic's own posts and docs, read on 17 December 2026. Its **Try it** steps use the harness course's agent. |
 
@@ -105,6 +106,8 @@ app/                      The page, the same on the website and in the local app
   js/reading-lesson.js    A plain reading view for lessons without a Try it pane
   js/core/*.js            Pure logic: progress, flashcard decks, history, markdown flow diagrams
   courses/index.js        The course registry
+  courses/algorithms/     Interview preparation: lesson text, step-throughs (steps.js) and practice problems (problems.js)
+    js/runner.js          Runs the learner's code against a problem's tests in a Web Worker, with a time limit
   courses/harness/        Course 1: lesson text, harness files, and its own UI and adapters
     workspace-seed/       The sandbox workspace's starting files, including the AGENTS.md project notes
     js/sandbox.js         The locked docker command, Docker checks and the workspace folder

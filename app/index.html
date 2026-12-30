@@ -315,6 +315,50 @@ footer p { margin: 0; max-width: 72ch; }
 
 .pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 16px; max-width: 680px; margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.9rem; font-weight: 600; }
 
+/* Algorithms: step-throughs and the practice pane */
+.stepper { min-width: 0; max-width: 680px; margin: 4px 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.stepper-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-bottom: 10px; font-size: 0.9rem; }
+.stepper-title { font-weight: 600; }
+.stepper-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.stepper-stage { display: grid; gap: 10px; overflow-x: auto; }
+.stepper-label { margin: 0 0 2px; color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.stepper-cells { display: flex; gap: 6px; min-height: 96px; }
+.stepper-slot { display: flex; flex-direction: column; align-items: center; flex: 0 0 auto; min-width: 48px; }
+.stepper-index { color: var(--muted); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+.stepper-cell { display: grid; place-items: center; min-width: 44px; height: 40px; padding: 0 8px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--font-mono); font-size: 0.9rem; font-weight: 500; }
+.stepper-cell.is-good { border-color: var(--good); background: var(--good-soft); color: var(--good); }
+.stepper-cell.is-faded { opacity: 0.45; }
+.stepper-cell.is-current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.stepper-pointer { color: var(--accent); font-size: 0.72rem; font-weight: 600; line-height: 1.35; white-space: nowrap; }
+.stepper-empty { align-self: center; color: var(--muted); font-size: 0.85rem; }
+.prose .stepper-note { min-height: 3.2em; margin: 8px 0 10px; font-size: 0.92rem; }
+.stepper-controls, .practice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.practice-body { padding: 4px 16px 20px; }
+.practice-statement { padding-top: 10px; }
+.practice-actions { margin: 10px 0; }
+.practice-summary { margin: 0 0 8px; font-weight: 600; overflow-wrap: anywhere; }
+.practice-summary.is-good { color: var(--good); }
+.practice-summary.is-bad { color: var(--bad); }
+.practice-help { margin-top: 16px; }
+.practice-pane .lesson-jump { margin-left: auto; }
+.practice-jump { margin-top: 12px; }
+.test-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.test-row { min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-left: 3px solid var(--tone, var(--note)); border-radius: 8px; font-size: 0.85rem; }
+.test-pass { --tone: var(--good); }
+.test-fail, .test-error, .test-timeout { --tone: var(--bad); }
+.test-row p { margin: 0; overflow-wrap: anywhere; }
+.test-row code { font-size: 0.78rem; }
+.test-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.test-head code { flex: 1; min-width: 0; }
+.test-status { color: var(--tone, var(--note)); font-weight: 600; }
+.test-time { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.test-row .test-detail { margin-top: 4px; }
+.test-logs { margin: 6px 0 0; padding: 6px 8px; border-radius: 6px; background: var(--code-bg); font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (min-width: 1100px) {
+  .practice-jump { display: none; }
+  .harness-layout .practice-pane { grid-template-rows: minmax(0, 1fr); }
+}
+
 /* Work pane */
 .work-pane { display: grid; grid-template-rows: auto auto; gap: 12px; min-width: 0; scroll-margin-top: calc(var(--top) + 12px); }
 .panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
@@ -508,6 +552,10 @@ footer p { margin: 0; max-width: 72ch; }
   .tabs { padding: 6px 12px 0; }
   .bubble { max-width: 94%; }
   .step-meta { margin-left: 0; width: 100%; }
+  .stepper { padding: 12px; }
+  .stepper-cells { gap: 4px; }
+  .stepper-slot { min-width: 42px; }
+  .stepper-cell { min-width: 38px; padding: 0 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
